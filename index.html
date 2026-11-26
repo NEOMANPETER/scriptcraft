@@ -1532,7 +1532,7 @@ function safeName(s){return (String(s||'').replace(/[^\w\- ]+/g,'').trim().slice
 const $=function(id){return document.getElementById(id);};
 const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
-const APP_VERSION='3.5.0';
+const APP_VERSION='3.5.1';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
@@ -1594,16 +1594,38 @@ function pickImage(max,cb){
 
 /* ================= state & storage ================= */
 const hasClaudeStorage=typeof window.storage!=='undefined';
+/* IndexedDB is the primary browser fallback. It is better suited than localStorage
+   to projects containing storyboard and reference images. localStorage remains a
+   migration/fallback path for older browsers and existing installations. */
+let scriptCraftDbPromise=null;
+function scriptCraftDb(){
+  if(!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB unavailable'));
+  if(!scriptCraftDbPromise) scriptCraftDbPromise=new Promise(function(resolve,reject){
+    const req=indexedDB.open('ScriptCraftLocal',1);
+    req.onupgradeneeded=function(){const db=req.result;if(!db.objectStoreNames.contains('projects')) db.createObjectStore('projects');};
+    req.onsuccess=function(){resolve(req.result);};
+    req.onerror=function(){reject(req.error||new Error('Could not open project storage'));};
+    req.onblocked=function(){reject(new Error('Project storage upgrade blocked'));};
+  }).catch(function(err){scriptCraftDbPromise=null;throw err;});
+  return scriptCraftDbPromise;
+}
+async function idbGet(key){const db=await scriptCraftDb();return new Promise(function(resolve,reject){const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').get(key);req.onsuccess=function(){resolve(req.result===undefined?null:{value:req.result});};req.onerror=function(){reject(req.error);};});}
+async function idbSet(key,value){const db=await scriptCraftDb();return new Promise(function(resolve,reject){const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(value,key);tx.oncomplete=function(){resolve({value:value});};tx.onerror=function(){reject(tx.error);};tx.onabort=function(){reject(tx.error||new Error('Project save aborted'));};});}
+async function idbDelete(key){const db=await scriptCraftDb();return new Promise(function(resolve,reject){const tx=db.transaction('projects','readwrite');tx.objectStore('projects').delete(key);tx.oncomplete=function(){resolve({deleted:true});};tx.onerror=function(){reject(tx.error);};tx.onabort=function(){reject(tx.error||new Error('Project delete aborted'));};});}
 async function storageGet(key){
   if(hasClaudeStorage){try{return await window.storage.get(key,false);}catch(e){return null;}}
-  try{const v=localStorage.getItem(key);return v?{value:v}:null;}catch(e){return null;}
+  try{const v=await idbGet(key);if(v)return v;}catch(e){}
+  try{const v=localStorage.getItem(key);if(v){try{await idbSet(key,v);}catch(e){}return {value:v};}}catch(e){}
+  return null;
 }
 async function storageSet(key,value){
   if(hasClaudeStorage){try{return await window.storage.set(key,value,false);}catch(e){return null;}}
+  try{return await idbSet(key,value);}catch(e){}
   try{localStorage.setItem(key,value);return {value:value};}catch(e){return null;}
 }
 async function storageDelete(key){
   if(hasClaudeStorage){try{return await window.storage.delete(key,false);}catch(e){return null;}}
+  try{await idbDelete(key);}catch(e){}
   try{localStorage.removeItem(key);}catch(e){}
   return {deleted:true};
 }
@@ -1650,16 +1672,33 @@ function mergeState(s){
 }
 let state=defaultState(true);
 
-let saveTimer=null,dirty=false,saving=false,failCount=0;
+let saveTimer=null,dirty=false,saving=false,failCount=0,saveRevision=0;
 function setStatus(cls,text){$('saveStatus').className='status '+cls;$('saveStatusText').textContent=text;}
-function scheduleSave(){dirty=true;setStatus('saving','Unsaved…');clearTimeout(saveTimer);saveTimer=setTimeout(saveScript,1000);if(!hist.busy) histSoon();}
+function scheduleSave(){saveRevision++;dirty=true;setStatus('saving','Unsaved…');clearTimeout(saveTimer);saveTimer=setTimeout(saveScript,1000);if(!hist.busy) histSoon();}
 function projectPayload(){return {format:'scriptcraft',version:3,appVersion:APP_VERSION,title:scriptTitle.value,doc:serializeDoc(),state:state};}
 async function saveScript(){
-  if(saving) return; saving=true; setStatus('saving','Saving…');
-  var payload; try{payload=JSON.stringify(projectPayload());}catch(e){saving=false;setStatus('error','Could not save');return;}
-  const r=await storageSet(STORAGE_KEY,payload); saving=false;
-  if(r){dirty=false;failCount=0;setStatus('','Saved');}
-  else{failCount++; if(failCount<=2){setStatus('error','Save failed — retrying');scheduleSave();} else setStatus('error','Storage full — use File ▸ Save file');}
+  clearTimeout(saveTimer); saveTimer=null;
+  if(saving) return;
+  saving=true;
+  while(dirty){
+    const revision=saveRevision;
+    setStatus('saving','Saving…');
+    var payload;
+    try{payload=JSON.stringify(projectPayload());}
+    catch(e){saving=false;setStatus('error','Could not save');return;}
+    var r=null;
+    try{r=await storageSet(STORAGE_KEY,payload);}catch(e){r=null;}
+    if(!r){
+      failCount++; saving=false;
+      if(failCount<=2){setStatus('error','Save failed — retrying');clearTimeout(saveTimer);saveTimer=setTimeout(saveScript,1500);}
+      else setStatus('error','Save failed — use File ▸ Save file');
+      return;
+    }
+    failCount=0;
+    if(revision===saveRevision){dirty=false;setStatus('','Saved');}
+    else{dirty=true;setStatus('saving','Saving latest changes…');}
+  }
+  saving=false;
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden&&dirty) saveScript();});
 
@@ -1928,16 +1967,46 @@ editor.addEventListener('keydown',function(e){
     const kind=normalizeLive(cur,true);
     const typeNow=cur.getAttribute('data-type')||type;
     if(kind==='split'){updateToolbarActiveState();invalidate();scheduleSave();return;}
+
+    // When a character cue and its first words have been typed on one line,
+    // Enter at the cursor separates the cue from the dialogue without losing text.
+    if(typeNow==='character'){
+      const sel=window.getSelection();
+      let before='', full=elText(cur);
+      if(sel&&sel.rangeCount&&cur.contains(sel.anchorNode)){
+        const r=document.createRange(); r.selectNodeContents(cur);
+        try{r.setEnd(sel.anchorNode,sel.anchorOffset);before=r.toString();}catch(_){before=full;}
+      }else before=full;
+      const cue=before.trim(), speech=full.slice(before.length).replace(/^\s+/, '').trimEnd();
+      if(cue&&speech){
+        cur.textContent=cue;
+        const d=mkEl('dialogue',speech);
+        if(cur.nextSibling) editor.insertBefore(d,cur.nextSibling); else editor.appendChild(d);
+        focusAtStart(d);
+        updateToolbarActiveState();invalidate();scheduleSave();setTimeout(acUpdate,0);return;
+      }
+      // A blank character cue should return to Action; otherwise start Dialogue.
+      if(!elText(cur).trim()){
+        cur.className='element action';cur.setAttribute('data-type','action');
+        cur.removeAttribute('data-dual');focusAtStart(cur);
+        updateToolbarActiveState();invalidate();scheduleSave();return;
+      }
+      const d=mkEl('dialogue','');
+      if(cur.nextSibling) editor.insertBefore(d,cur.nextSibling); else editor.appendChild(d);
+      focusAtStart(d);updateToolbarActiveState();invalidate();scheduleSave();setTimeout(acUpdate,0);return;
+    }
+
     if(typeNow==='parenthetical'&&isEmptyParen(cur)){
       cur.innerHTML='<br>'; cur.className='element dialogue'; cur.setAttribute('data-type','dialogue');
       focusAtStart(cur); updateToolbarActiveState(); invalidate(); scheduleSave(); return;
     }
-    if(state.ui.enterCycle!==false&&elText(cur).trim()===''){
-      setElementType(TYPES[(TYPES.indexOf(typeNow)+1)%TYPES.length]); return;
-    }
-    var next='action';
-    if(typeNow==='character'||typeNow==='parenthetical') next='dialogue';
+
+    // Standard screenplay Enter progression.
+    let next='action';
+    if(typeNow==='dialogue') next='character';
+    else if(typeNow==='parenthetical') next='dialogue';
     else if(typeNow==='transition'||typeNow==='act') next='scene-heading';
+    // Scene heading and Action both continue into Action.
     const n=mkEl(next,''); if(cur.nextSibling) editor.insertBefore(n,cur.nextSibling); else editor.appendChild(n);
     focusAtStart(n); updateToolbarActiveState(); invalidate(); scheduleSave(); setTimeout(acUpdate,0);
   }
@@ -2513,6 +2582,7 @@ function exportPDF(which){
   }catch(err){console.error(err);toast('PDF export failed');}
 }
 function exportFountain(){
+  if(state.mode==='av'){toast('Fountain export is for screenplay mode. Switch to Screenplay or export the A/V project as PDF.');return;}
   download(new Blob([toFountain(serializeDoc(),scriptTitle.value,state.author)],{type:'text/plain;charset=utf-8'}),safeName(scriptTitle.value)+'.fountain');
 }
 
@@ -2597,10 +2667,11 @@ $('openFile').addEventListener('change',async function(e){
 
 async function clearScript(){
   if(!confirm('Start a new project? This clears the current script, A/V segments and all breakdown data on this device. Save a file first if you need it.')) return;
+  clearTimeout(saveTimer); saveTimer=null;
   state=carryUi(defaultState(false));
   loadDoc([{t:'scene-heading',x:''}]);
   scriptTitle.value='UNTITLED SCREENPLAY'; activeKey=null; fileHandle=null;
-  await storageDelete(STORAGE_KEY); refreshAll(); setStatus('','Saved');
+  refreshAll(); scheduleSave(); toast('New blank project created');
 }
 
 /* ================= event delegation ================= */
@@ -2672,7 +2743,11 @@ const ACT={
     const v=verById(b.dataset.id); if(!v) return;
     if(!confirm('Restore “'+v.name+'”? Your current script is saved as a version first.')) return;
     await addVersion('Before restoring “'+v.name+'”',true);
-    loadDoc(cleanDoc(v.doc)); state.av.segments=(Array.isArray(v.av)?v.av:[]).map(cleanSeg);
+    const keepTheme=state.theme,keepThemeSet=state.ui.themeSet;
+    if(v.state&&typeof v.state==='object') state=mergeState(v.state);
+    state.theme=keepTheme; state.ui.themeSet=keepThemeSet;
+    loadDoc(cleanDoc(v.doc));
+    if(!v.state) state.av.segments=(Array.isArray(v.av)?v.av:[]).map(cleanSeg);
     if(typeof v.title==='string') scriptTitle.value=v.title.slice(0,120);
     activeKey=null; DATA=null; refreshAll(); scheduleSave();
     versionsCache=await loadVersions(); renderVersions(); $('verDiff').innerHTML=''; toast('Version restored');
@@ -3142,7 +3217,7 @@ async function loadVersions(){
 }
 async function addVersion(name,auto){
   const list=await loadVersions();
-  list.unshift({id:uid(),name:String(name).slice(0,80),date:new Date().toISOString(),auto:!!auto,title:scriptTitle.value,doc:serializeDoc(),av:state.av.segments});
+  list.unshift({id:uid(),name:String(name).slice(0,80),date:new Date().toISOString(),auto:!!auto,title:scriptTitle.value,doc:serializeDoc(),av:state.av.segments,state:JSON.parse(JSON.stringify(state))});
   while(list.length>25) list.pop();
   var ok=await storageSet(VKEY,JSON.stringify(list));
   while(!ok&&list.length>2){list.pop();ok=await storageSet(VKEY,JSON.stringify(list));}
@@ -3286,6 +3361,7 @@ function exportShotListPDF(){
   }catch(e){console.error(e);toast('Shot list PDF failed');}
 }
 function exportFdx(){
+  if(state.mode==='av'){toast('Final Draft export is for screenplay mode. Switch to Screenplay or export the A/V project as PDF.');return;}
   download(new Blob([toFdx(serializeDoc(),scriptTitle.value,state.author)],{type:'application/xml'}),safeName(scriptTitle.value)+'.fdx');
   toast('Final Draft file saved');
 }
