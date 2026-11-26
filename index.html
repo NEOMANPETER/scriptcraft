@@ -381,9 +381,51 @@ body.kb nav.tabs{display:none}
 .recent-main{flex:1;min-width:0}.recent-name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-meta{font-size:.7rem;color:var(--text-dim);margin-top:.15rem}
 .recent-actions{display:flex;gap:.3rem;flex-shrink:0}.recent-empty{padding:1.1rem;text-align:center;color:var(--text-dim);background:var(--panel-2);border-radius:9px;font-size:.82rem}
 @media(max-width:520px){.recent-item{align-items:flex-start;flex-wrap:wrap}.recent-actions{width:100%;justify-content:flex-end}}
+/* ---------- launch home screen ---------- */
+#homeScreen{position:fixed;inset:0;z-index:500;background:var(--ink);color:var(--text-main);overflow-y:auto;padding:clamp(1rem,4vw,3rem);}
+.home-shell{width:min(1040px,100%);margin:0 auto;min-height:100%;display:flex;flex-direction:column;}
+.home-top{display:flex;align-items:center;gap:.8rem;margin-bottom:clamp(2rem,7vh,4.5rem);}
+.home-logo{width:46px;height:46px;border-radius:12px;object-fit:cover;}
+.home-brand{font-size:1.08rem;font-weight:750;letter-spacing:-.03em}.home-brand small{display:block;color:var(--text-dim);font-size:.7rem;font-weight:500;letter-spacing:0;margin-top:.12rem}
+.home-welcome{margin-bottom:1.7rem}.home-welcome .eyebrow{font-size:.7rem;font-weight:750;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text);margin-bottom:.6rem}
+.home-welcome h1{font-size:clamp(1.8rem,5vw,3rem);letter-spacing:-.055em;line-height:1.05;margin-bottom:.65rem}.home-welcome p{max-width:590px;color:var(--text-dim);line-height:1.6;font-size:.92rem}
+.home-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin-bottom:2.3rem}
+.home-action{min-height:128px;text-align:left;padding:1.1rem;background:var(--panel);border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;transition:transform .15s,border-color .15s,background .15s}
+.home-action:hover{border-color:var(--accent);background:var(--panel-2);transform:translateY(-2px)}
+.home-action .home-icon{font-size:1.35rem}.home-action strong{font-size:.92rem}.home-action span:last-child{font-size:.73rem;color:var(--text-dim);line-height:1.4}
+.home-section-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.7rem}.home-section-head h2{font-size:.88rem;font-weight:700}.home-section-head button{font-size:.72rem}
+.home-recent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.home-project{display:flex;align-items:center;gap:.7rem;min-width:0;padding:.75rem;background:var(--panel);border:1px solid var(--border);border-radius:10px}
+.home-project-icon{width:36px;height:42px;flex-shrink:0;border:1px solid var(--border);border-radius:5px;display:grid;place-items:center;background:var(--panel-2);font-size:1rem}
+.home-project-main{flex:1;min-width:0}.home-project-name{font-size:.8rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-project-date{font-size:.66rem;color:var(--text-dim);margin-top:.18rem}
+.home-project button{font-size:.7rem;flex-shrink:0}.home-empty{grid-column:1/-1;padding:1.2rem;text-align:center;color:var(--text-dim);background:var(--panel);border:1px dashed var(--border);border-radius:10px;font-size:.8rem;line-height:1.5}
+.home-footer{margin-top:auto;padding-top:2.5rem;display:flex;justify-content:space-between;gap:1rem;color:var(--text-dim);font-size:.68rem}
+@media(max-width:700px){.home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.home-recent{grid-template-columns:1fr}}
+@media(max-width:420px){.home-actions{grid-template-columns:1fr}.home-action{min-height:94px}.home-top{margin-bottom:2rem}.home-project{flex-wrap:wrap}.home-project button{margin-left:auto}}
 </style>
 </head>
 <body>
+
+<section id="homeScreen" aria-label="ScriptCraft Home Screen">
+  <div class="home-shell">
+    <div class="home-top">
+      <img class="home-logo" src="icons/mark-128.png" alt="ScriptCraft logo">
+      <div class="home-brand">ScriptCraft<small>Screenwriting &amp; Production Suite</small></div>
+    </div>
+    <div class="home-welcome">
+      <div class="eyebrow">Your creative workspace</div>
+      <h1>Every story starts somewhere.</h1>
+      <p>Write your next screenplay, build a documentary production script, or pick up exactly where you left off.</p>
+    </div>
+    <div class="home-actions" aria-label="Project actions">
+      <button class="home-action" data-act="newFromHome"><span class="home-icon">＋</span><strong>New Project</strong><span>Start a blank screenplay or production document</span></button>
+      <button class="home-action" data-act="openFile"><span class="home-icon">📂</span><strong>Open Project</strong><span>Open a saved ScriptCraft project file</span></button>
+      <button class="home-action" data-act="importFile"><span class="home-icon">⇩</span><strong>Import Screenplay</strong><span>Bring in Fountain, Final Draft or TXT files</span></button>
+    </div>
+    <div class="home-section-head"><h2>Recent Projects</h2><button type="button" data-act="recentProjects">View all</button></div>
+    <div class="home-recent" id="homeRecentList"><div class="home-empty">Loading your recent projects…</div></div>
+    <div class="home-footer"><span>Works offline · Your projects are saved on this device</span><span id="homeVersion">ScriptCraft v3.5.5</span></div>
+  </div>
+</section>
 
 <header class="desktop-header">
   <div class="menubar">
@@ -394,9 +436,11 @@ body.kb nav.tabs{display:none}
       <div class="menu-dropdown-wrap">
         <button class="menubar-btn" data-act="menu" data-m="fileMenu" aria-haspopup="true">File</button>
         <div class="dropdown-menu" id="fileMenu" hidden>
+          <button data-act="showHome">Home screen</button>
           <button data-act="recentProjects">Recent projects…</button>
           <button data-act="newProj">New project</button>
-          <button data-act="openFile">Open file… <small>.scriptcraft · .fountain</small></button>
+          <button data-act="openFile">Open project… <small>.scriptcraft · .json</small></button>
+          <button data-act="importFile">Import screenplay… <small>.fountain · .fdx · .txt</small></button>
           <button data-act="saveFile">Save project <small>Ctrl+S</small></button>
           <button data-act="saveAs">Save as…</button>
           <button data-act="openInfo">Script info… <small>author · company</small></button>
@@ -498,8 +542,10 @@ body.kb nav.tabs{display:none}
 
   <div class="ribbon hide-mobile">
     <div class="ribbon-group">
+      <button data-act="showHome" title="Return to Home Screen">⌂ Home</button>
       <button data-act="newProj" title="New project">📁 New</button>
-      <button data-act="openFile" title="Open a .scriptcraft or .fountain file">📂 Open</button>
+      <button data-act="openFile" title="Open a ScriptCraft project file">📂 Open</button>
+      <button data-act="importFile" title="Import a Fountain, Final Draft or text screenplay">⬇ Import</button>
       <button data-act="recentProjects" title="Open a recent project">🕘 Recent</button>
       <button data-act="saveFile" title="Save project file (Ctrl+S)">💾 Save</button>
       <button data-act="print" title="Print current view">🖨 Print</button>
@@ -651,7 +697,8 @@ body.kb nav.tabs{display:none}
 
 <div class="keydeck" id="keydeck" aria-label="Quick keys"></div>
 <div class="tagmenu" id="tagMenu" hidden></div>
-<input type="file" id="openFile" accept=".scriptcraft,.json,.fountain,.txt,.fdx,application/json,text/plain,text/xml,application/xml" hidden>
+<input type="file" id="openFile" accept=".scriptcraft,.json,application/json" hidden>
+<input type="file" id="importFile" accept=".fountain,.fdx,.txt,text/plain,text/xml,application/xml" hidden>
 <input type="file" id="imgPick" accept="image/*" hidden>
 <div class="ac" id="ac" hidden></div>
 <div class="toast" id="toast" role="status"></div>
@@ -745,12 +792,12 @@ body.kb nav.tabs{display:none}
     <li><b>Dashed lines</b> on the page show where pages will break in the PDF. Switch them off in <b>View ▸ Page breaks</b>. <b>File ▸ Paper size</b> switches between A4 and Letter.</li>
     <li><b>Draft colour:</b> pick a colour <i>before</i> you edit. Lines you change or add after that are marked with * on screen and in the PDF. Switch back to White to clear the marks.</li>
     <li><b>Outline tab:</b> index cards with a summary per scene; reorder scenes with ↑ ↓. <b>Version history</b> keeps named copies you can compare and restore. <b>Table read</b> (Tools menu) reads the script aloud with a different voice per character.</li>
-    <li><b>Schedule tab:</b> stripboard colours, auto-schedule by location, and a day-out-of-days chart. <b>Storyboard tab:</b> each panel can also hold shot size, movement and lens, and exports as a shot list PDF. <b>Open file</b> accepts Final Draft (.fdx) files.</li>
+    <li><b>Schedule tab:</b> stripboard colours, auto-schedule by location, and a day-out-of-days chart. <b>Storyboard tab:</b> each panel can also hold shot size, movement and lens, and exports as a shot list PDF. <b>File ▸ Import screenplay</b> accepts Fountain (.fountain), Final Draft (.fdx) and plain text (.txt) scripts.</li>
   </ul>
   <h4>Saving &amp; offline</h4>
   <ul>
     <li>Everything auto-saves on this device and the app works with no internet once opened one time.</li>
-    <li><b>File ▸ Save file</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes a <b>.scriptcraft</b> project file you can back up, email or open on another device (<b>File ▸ Open file</b>).</li>
+    <li><b>File ▸ Save project</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes a <b>.scriptcraft</b> project file you can back up, email or open on another device (<b>File ▸ Open project</b>). Use <b>Import screenplay</b> for .fountain, .fdx and .txt scripts.</li>
     <li>ScriptCraft reminds you to save a backup file if it has been a week. <b>File</b> also lets you switch scene numbers and (CONT'D) on or off in the PDF.</li>
     <li><b>Export PDF</b> is built into the app — no internet needed. Accented letters outside basic Latin (for example ẹ, ọ, ṣ) print without their marks in the PDF; your saved file keeps them.</li>
   </ul>
@@ -1549,7 +1596,7 @@ const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
 const RECENT_KEY='scriptcraft:recent-projects';
 let currentProjectId='';
-const APP_VERSION='3.5.2';
+const APP_VERSION='3.5.5';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
@@ -1670,6 +1717,20 @@ function recentDate(value){
   if(!value)return 'Date unavailable';
   const d=new Date(value);return isNaN(d.getTime())?'Date unavailable':d.toLocaleString();
 }
+async function renderHomeRecent(){
+  const host=$('homeRecentList');if(!host)return;
+  const items=await readRecentProjects();
+  if(!items.length){host.innerHTML='<div class="home-empty">No recent projects yet. Choose <b>New Project</b> or open an existing screenplay to get started.</div>';return;}
+  host.innerHTML=items.slice(0,6).map(function(p){
+    return '<div class="home-project"><div class="home-project-icon">▤</div><div class="home-project-main"><div class="home-project-name">'+esc(p.title||'Untitled project')+'</div><div class="home-project-date">Last saved '+esc(recentDate(p.modified))+'</div></div><button data-act="openRecent" data-id="'+esc(p.id)+'">Open</button></div>';
+  }).join('');
+}
+function hideHomeScreen(){const h=$('homeScreen');if(h)h.hidden=true;}
+async function showHomeScreen(){
+  if(dirty)await saveScript();
+  const h=$('homeScreen');if(h)h.hidden=false;
+  await renderHomeRecent();
+}
 async function showRecentProjects(){
   const list=$('recentList');list.innerHTML='<div class="recent-empty">Loading projects…</div>';
   if(!$('recentDlg').open)$('recentDlg').showModal();
@@ -1690,8 +1751,14 @@ async function openRecentProject(id){
   clearTimeout(saveTimer);saveTimer=null;
   const st=mergeState(obj.state);st.theme=state.theme;st.ui.themeSet=state.ui.themeSet;st.ui.tipSeen=true;
   state=st;loadDoc(cleanDoc(obj.doc));scriptTitle.value=String(obj.title||'UNTITLED SCREENPLAY').slice(0,120);
-  currentProjectId=id;storageSet('scriptcraft:active-project-id',id);fileHandle=null;activeKey=null;dirty=false;refreshAll();switchTab('write');
+  currentProjectId=id;await storageSet('scriptcraft:active-project-id',id);fileHandle=null;activeKey=null;dirty=false;refreshAll();switchTab('write');
+  /* Keep the startup autosave key aligned with the project just restored. Without
+     this, a refresh could reload the previous project and overwrite this snapshot. */
+  const restoredPayload=JSON.stringify(projectPayload());
+  const mainSave=await storageSet(STORAGE_KEY,restoredPayload);
+  if(!mainSave){scheduleSave();setStatus('error','Project opened — save retry pending');}
   await registerOpenedProject(id,scriptTitle.value);
+  hideHomeScreen();await renderHomeRecent();
   $('recentDlg').close();setStatus('','Saved');toast('Opened '+scriptTitle.value);
 }
 async function removeRecentProject(id){
@@ -2748,7 +2815,7 @@ async function openProjectText(text,name){
     const doc=Array.isArray(obj.doc)?cleanDoc(obj.doc):docFromHTML(obj.content);
     const st=mergeState(obj.state); st.theme=state.theme; st.ui.themeSet=state.ui.themeSet; st.ui.tipSeen=true; st.lastBackup=new Date().toISOString(); state=st;
     loadDoc(doc); scriptTitle.value=typeof obj.title==='string'?obj.title.slice(0,120):'UNTITLED';
-    fileHandle=null; activeKey=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId); refreshAll(); scheduleSave(); toast('Opened '+name); return;
+    fileHandle=null; activeKey=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId); refreshAll(); scheduleSave(); hideHomeScreen(); toast('Opened '+name); return;
   }
   const looksFdx=isFdx||(!isFountain&&/<FinalDraft\b/i.test(text));
   const res=looksFdx?parseFdx(text):parseFountain(text);
@@ -2759,13 +2826,17 @@ async function openProjectText(text,name){
   if(looksFdx) title=res.title||'';
   else{ title=res.meta.title||''; if(res.meta.author||res.meta.authors) st.author=String(res.meta.author||res.meta.authors).slice(0,80); }
   state=st; loadDoc(res.doc); scriptTitle.value=(title||name.replace(/\.[^.]+$/,'')).slice(0,120);
-  fileHandle=null; activeKey=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId); refreshAll(); scheduleSave(); toast('Imported '+name);
+  fileHandle=null; activeKey=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId); refreshAll(); scheduleSave(); hideHomeScreen(); toast('Imported '+name);
 }
-$('openFile').addEventListener('change',async function(e){
-  const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  if(f.size>25*1024*1024){toast('That file is too large');return;}
-  try{await openProjectText(await f.text(),f.name);}catch(err){toast('Could not open that file');}
-});
+function handleProjectFileChange(inputId){
+  $(inputId).addEventListener('change',async function(e){
+    const f=e.target.files[0]; e.target.value=''; if(!f) return;
+    if(f.size>25*1024*1024){toast('That file is too large');return;}
+    try{await openProjectText(await f.text(),f.name);}catch(err){console.error(err);toast('Could not read that file');}
+  });
+}
+handleProjectFileChange('openFile');
+handleProjectFileChange('importFile');
 
 async function clearScript(){
   if(!confirm('Start a new project? This clears the current script, A/V segments and all breakdown data on this device. Save a file first if you need it.')) return;
@@ -2775,6 +2846,15 @@ async function clearScript(){
   scriptTitle.value='UNTITLED SCREENPLAY'; activeKey=null; fileHandle=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId);
   refreshAll(); scheduleSave(); toast('New blank project created');
 }
+async function createNewProjectFromHome(){
+  if(dirty)await saveScript();
+  clearTimeout(saveTimer);saveTimer=null;
+  state=carryUi(defaultState(false));
+  loadDoc([{t:'scene-heading',x:''}]);
+  scriptTitle.value='UNTITLED SCREENPLAY';activeKey=null;fileHandle=null;currentProjectId=uid();
+  await storageSet('scriptcraft:active-project-id',currentProjectId);
+  dirty=false;refreshAll();switchTab('write');hideHomeScreen();scheduleSave();toast('New blank project created');
+}
 
 /* ================= event delegation ================= */
 function schedFor(k){if(!state.schedule[k]||typeof state.schedule[k]!=='object') state.schedule[k]={day:1,status:'planned'};return state.schedule[k];}
@@ -2783,10 +2863,13 @@ const ACT={
   help:function(){const d=$('helpDlg');if(d.showModal) d.showModal();else alert('See the Help section in the README.');},
   menu:function(b){toggleMenu(b.dataset.m,b);},
   newProj:clearScript,
+  newFromHome:createNewProjectFromHome,
+  showHome:showHomeScreen,
   recentProjects:showRecentProjects,
   openRecent:function(b){openRecentProject(b.dataset.id);},
   removeRecent:function(b){removeRecentProject(b.dataset.id);},
   openFile:function(){$('openFile').click();},
+  importFile:function(){$('importFile').click();},
   saveFile:saveProjectFile,
   pdf:function(){exportPDF();},
   pdfSp:function(){exportPDF('screenplay');},
@@ -3493,7 +3576,15 @@ const DEMO_DOC=[
 async function loadScript(){
   setStatus('saving','Loading…');
   $('verLine').textContent='v'+APP_VERSION;
-  const result=await storageGet(STORAGE_KEY);
+  const activeIdResult=await storageGet('scriptcraft:active-project-id');
+  currentProjectId=activeIdResult&&activeIdResult.value?String(activeIdResult.value):uid();
+  let result=await storageGet(STORAGE_KEY);
+  /* If the main autosave key is absent, recover the active project's own snapshot
+     before falling back to the demo screenplay. */
+  if(!result||!result.value){
+    const projectBackup=await storageGet(projectStorageKey(currentProjectId));
+    if(projectBackup&&projectBackup.value) result=projectBackup;
+  }
   var doc=null, title='', dirtyLoad=false;
   if(result&&result.value){
     try{
@@ -3516,8 +3607,6 @@ async function loadScript(){
   if(JSON.stringify(norm)!==JSON.stringify(doc)) dirtyLoad=true;
   doc=norm;
   scriptTitle.value=(title||'UNTITLED SCREENPLAY').slice(0,120);
-  const activeIdResult=await storageGet('scriptcraft:active-project-id');
-  currentProjectId=activeIdResult&&activeIdResult.value?String(activeIdResult.value):uid();
   await storageSet('scriptcraft:active-project-id',currentProjectId);
   loadDoc(doc);
   initPanes(); renderKeyDeck(); refreshAll(); switchTab('write');
@@ -3526,7 +3615,9 @@ async function loadScript(){
   await registerOpenedProject(currentProjectId,scriptTitle.value);
   if(result&&result.value){try{await storageSet(projectStorageKey(currentProjectId),result.value);}catch(e){}}
   if(dirtyLoad) scheduleSave();
-  if(!mqMobile.matches){const f0=editor.firstElementChild;if(f0) focusAtStart(f0);}
+  $('homeVersion').textContent='ScriptCraft v'+APP_VERSION;
+  await renderHomeRecent();
+  if(!mqMobile.matches && $('homeScreen').hidden){const f0=editor.firstElementChild;if(f0) focusAtStart(f0);}
   requestAnimationFrame(fitSheet);
 }
 window.addEventListener('DOMContentLoaded',loadScript);
