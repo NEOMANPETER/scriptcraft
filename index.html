@@ -396,11 +396,10 @@ body.kb nav.tabs{display:none}
 .home-section-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.7rem}.home-section-head h2{font-size:.88rem;font-weight:700}.home-section-head button{font-size:.72rem}
 .home-recent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.home-project{display:flex;align-items:center;gap:.7rem;min-width:0;padding:.75rem;background:var(--panel);border:1px solid var(--border);border-radius:10px}
 .home-project-icon{width:36px;height:42px;flex-shrink:0;border:1px solid var(--border);border-radius:5px;display:grid;place-items:center;background:var(--panel-2);font-size:1rem}
-.home-project-main{flex:1;min-width:0}.home-project-name{font-size:.8rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-project-date{font-size:.66rem;color:var(--text-dim);margin-top:.18rem}
-.home-project button{font-size:.7rem;flex-shrink:0}.home-empty{grid-column:1/-1;padding:1.2rem;text-align:center;color:var(--text-dim);background:var(--panel);border:1px dashed var(--border);border-radius:10px;font-size:.8rem;line-height:1.5}
+.home-project-main{flex:1;min-width:0}.home-project-name{font-size:.8rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-project-meta{display:grid;gap:.18rem;margin-top:.28rem}.home-project-date{font-size:.64rem;color:var(--text-dim);line-height:1.35}.home-project-actions{display:flex;gap:.3rem;flex-shrink:0}.home-project-actions button{font-size:.68rem;padding:.38rem .55rem}.home-project-actions .quiet{color:var(--text-dim)}.home-dashboard-count{font-size:.67rem;color:var(--text-dim);margin-top:.2rem}.home-empty{grid-column:1/-1;padding:1.2rem;text-align:center;color:var(--text-dim);background:var(--panel);border:1px dashed var(--border);border-radius:10px;font-size:.8rem;line-height:1.5}
 .home-footer{margin-top:auto;padding-top:2.5rem;display:flex;justify-content:space-between;gap:1rem;color:var(--text-dim);font-size:.68rem}
 @media(max-width:700px){.home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.home-recent{grid-template-columns:1fr}}
-@media(max-width:420px){.home-actions{grid-template-columns:1fr}.home-action{min-height:94px}.home-top{margin-bottom:2rem}.home-project{flex-wrap:wrap}.home-project button{margin-left:auto}}
+@media(max-width:420px){.home-actions{grid-template-columns:1fr}.home-action{min-height:94px}.home-top{margin-bottom:2rem}.home-project{flex-wrap:wrap}.home-project-actions{width:100%;justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -421,9 +420,9 @@ body.kb nav.tabs{display:none}
       <button class="home-action" data-act="openFile"><span class="home-icon">📂</span><strong>Open Project</strong><span>Open a saved ScriptCraft project file</span></button>
       <button class="home-action" data-act="importFile"><span class="home-icon">⇩</span><strong>Import Screenplay</strong><span>Bring in Fountain, Final Draft or TXT files</span></button>
     </div>
-    <div class="home-section-head"><h2>Recent Projects</h2><button type="button" data-act="recentProjects">View all</button></div>
-    <div class="home-recent" id="homeRecentList"><div class="home-empty">Loading your recent projects…</div></div>
-    <div class="home-footer"><span>Works offline · Your projects are saved on this device</span><span id="homeVersion">ScriptCraft v3.5.5</span></div>
+    <div class="home-section-head"><div><h2>Project Dashboard</h2><div class="home-dashboard-count" id="homeProjectCount">Your projects on this device</div></div><button type="button" data-act="recentProjects">View all projects</button></div>
+    <div class="home-recent" id="homeRecentList"><div class="home-empty">Loading your projects…</div></div>
+    <div class="home-footer"><span>Works offline · Your projects are saved on this device</span><span id="homeVersion">ScriptCraft v3.5.6</span></div>
   </div>
 </section>
 
@@ -1596,7 +1595,7 @@ const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
 const RECENT_KEY='scriptcraft:recent-projects';
 let currentProjectId='';
-const APP_VERSION='3.5.5';
+const APP_VERSION='3.5.6';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
@@ -1720,9 +1719,11 @@ function recentDate(value){
 async function renderHomeRecent(){
   const host=$('homeRecentList');if(!host)return;
   const items=await readRecentProjects();
-  if(!items.length){host.innerHTML='<div class="home-empty">No recent projects yet. Choose <b>New Project</b> or open an existing screenplay to get started.</div>';return;}
+  const count=$('homeProjectCount');
+  if(count)count.textContent=items.length+' project'+(items.length===1?'':'s')+' on this device · showing '+Math.min(items.length,6)+' most recent';
+  if(!items.length){host.innerHTML='<div class="home-empty">No projects yet. Choose <b>New Project</b> or open an existing screenplay to get started. Your projects will appear here.</div>';return;}
   host.innerHTML=items.slice(0,6).map(function(p){
-    return '<div class="home-project"><div class="home-project-icon">▤</div><div class="home-project-main"><div class="home-project-name">'+esc(p.title||'Untitled project')+'</div><div class="home-project-date">Last saved '+esc(recentDate(p.modified))+'</div></div><button data-act="openRecent" data-id="'+esc(p.id)+'">Open</button></div>';
+    return '<div class="home-project"><div class="home-project-icon">▤</div><div class="home-project-main"><div class="home-project-name">'+esc(p.title||'Untitled project')+'</div><div class="home-project-meta"><div class="home-project-date">Last opened · '+esc(recentDate(p.opened))+'</div><div class="home-project-date">Last saved · '+esc(recentDate(p.modified))+'</div></div></div><div class="home-project-actions"><button data-act="openRecent" data-id="'+esc(p.id)+'">Open</button><button class="quiet" data-act="removeRecent" data-id="'+esc(p.id)+'" title="Remove from dashboard; saved project stays on this device">Remove</button></div></div>';
   }).join('');
 }
 function hideHomeScreen(){const h=$('homeScreen');if(h)h.hidden=true;}
@@ -1764,7 +1765,8 @@ async function openRecentProject(id){
 async function removeRecentProject(id){
   const items=await readRecentProjects();
   await writeRecentProjects(items.filter(x=>x.id!==id));
-  await showRecentProjects();
+  if($('recentDlg')&&$('recentDlg').open)await showRecentProjects();
+  else await renderHomeRecent();
   toast('Removed from Recent Projects. The saved project was not deleted.');
 }
 function emptySeg(){return {id:uid(),title:'Segment 1',rows:[{id:uid(),v:'',a:''}]};}
