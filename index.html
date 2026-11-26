@@ -1595,7 +1595,7 @@ const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
 const RECENT_KEY='scriptcraft:recent-projects';
 let currentProjectId='';
-const APP_VERSION='3.5.6';
+const APP_VERSION='3.5.7';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
@@ -1716,14 +1716,31 @@ function recentDate(value){
   if(!value)return 'Date unavailable';
   const d=new Date(value);return isNaN(d.getTime())?'Date unavailable':d.toLocaleString();
 }
+async function getDashboardProjects(){
+  const items=await readRecentProjects();
+  const enriched=await Promise.all(items.map(async function(p){
+    const r=await storageGet(projectStorageKey(p.id));
+    if(!r||!r.value)return Object.assign({},p,{storageAvailable:false});
+    try{
+      const saved=JSON.parse(r.value,function(k,v){return k==='__proto__'?undefined:v;});
+      if(saved&&Array.isArray(saved.doc))return Object.assign({},p,{title:String(saved.title||p.title||'Untitled project').slice(0,120),storageAvailable:true});
+    }catch(e){}
+    return Object.assign({},p,{storageAvailable:false});
+  }));
+  enriched.sort(function(a,b){return (Date.parse(b.opened)||0)-(Date.parse(a.opened)||0);});
+  const changed=enriched.some(function(p,i){return p.title!==items[i].title;});
+  if(changed)await writeRecentProjects(enriched.map(function(p){const q=Object.assign({},p);delete q.storageAvailable;return q;}));
+  return enriched;
+}
 async function renderHomeRecent(){
   const host=$('homeRecentList');if(!host)return;
-  const items=await readRecentProjects();
+  const items=await getDashboardProjects();
   const count=$('homeProjectCount');
-  if(count)count.textContent=items.length+' project'+(items.length===1?'':'s')+' on this device · showing '+Math.min(items.length,6)+' most recent';
+  if(count)count.textContent=items.length+' project'+(items.length===1?'':'s')+' saved in Recent Projects · showing '+Math.min(items.length,6)+' most recently opened';
   if(!items.length){host.innerHTML='<div class="home-empty">No projects yet. Choose <b>New Project</b> or open an existing screenplay to get started. Your projects will appear here.</div>';return;}
   host.innerHTML=items.slice(0,6).map(function(p){
-    return '<div class="home-project"><div class="home-project-icon">▤</div><div class="home-project-main"><div class="home-project-name">'+esc(p.title||'Untitled project')+'</div><div class="home-project-meta"><div class="home-project-date">Last opened · '+esc(recentDate(p.opened))+'</div><div class="home-project-date">Last saved · '+esc(recentDate(p.modified))+'</div></div></div><div class="home-project-actions"><button data-act="openRecent" data-id="'+esc(p.id)+'">Open</button><button class="quiet" data-act="removeRecent" data-id="'+esc(p.id)+'" title="Remove from dashboard; saved project stays on this device">Remove</button></div></div>';
+    const availability=p.storageAvailable===false?'<div class="home-project-date" style="color:var(--danger)">Saved file not found in this browser</div>':'';
+    return '<div class="home-project"><div class="home-project-icon">▤</div><div class="home-project-main"><div class="home-project-name" title="'+esc(p.title||'Untitled project')+'">'+esc(p.title||'Untitled project')+'</div><div class="home-project-meta"><div class="home-project-date" title="'+esc(recentDate(p.opened))+'">Last opened · '+esc(recentDate(p.opened))+'</div><div class="home-project-date" title="'+esc(recentDate(p.modified))+'">Last saved · '+esc(recentDate(p.modified))+'</div>'+availability+'</div></div><div class="home-project-actions"><button data-act="openRecent" data-id="'+esc(p.id)+'" '+(p.storageAvailable===false?'disabled':'')+'>Open</button><button class="quiet" data-act="removeRecent" data-id="'+esc(p.id)+'" title="Remove from dashboard; saved project stays on this device">Remove</button></div></div>';
   }).join('');
 }
 function hideHomeScreen(){const h=$('homeScreen');if(h)h.hidden=true;}
@@ -1735,7 +1752,7 @@ async function showHomeScreen(){
 async function showRecentProjects(){
   const list=$('recentList');list.innerHTML='<div class="recent-empty">Loading projects…</div>';
   if(!$('recentDlg').open)$('recentDlg').showModal();
-  const items=await readRecentProjects();
+  const items=await getDashboardProjects();
   if(!items.length){list.innerHTML='<div class="recent-empty">No recent projects yet. Your projects will appear here as you work.</div>';return;}
   list.innerHTML=items.map(function(p){
     return '<div class="recent-item"><div class="recent-main"><div class="recent-name">'+esc(p.title||'Untitled project')+'</div><div class="recent-meta">Last opened: '+esc(recentDate(p.opened))+' · Last saved: '+esc(recentDate(p.modified))+'</div></div><div class="recent-actions"><button data-act="openRecent" data-id="'+esc(p.id)+'">Open</button><button class="danger" data-act="removeRecent" data-id="'+esc(p.id)+'" title="Remove from recent list">Remove</button></div></div>';
