@@ -1962,22 +1962,39 @@ editor.addEventListener('keydown',function(e){
     var i=TYPES.indexOf(type); i=e.shiftKey?(i-1+TYPES.length)%TYPES.length:(i+1)%TYPES.length;
     setElementType(TYPES[i]); return;
   }
-  if(e.key==='Enter'&&!e.shiftKey){
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
     e.preventDefault();
     const kind=normalizeLive(cur,true);
     const typeNow=cur.getAttribute('data-type')||type;
     if(kind==='split'){updateToolbarActiveState();invalidate();scheduleSave();return;}
 
-    // When a character cue and its first words have been typed on one line,
-    // Enter at the cursor separates the cue from the dialogue without losing text.
-    if(typeNow==='character'){
-      const sel=window.getSelection();
-      let before='', full=elText(cur);
-      if(sel&&sel.rangeCount&&cur.contains(sel.anchorNode)){
-        const r=document.createRange(); r.selectNodeContents(cur);
-        try{r.setEnd(sel.anchorNode,sel.anchorOffset);before=r.toString();}catch(_){before=full;}
-      }else before=full;
-      const cue=before.trim(), speech=full.slice(before.length).replace(/^\s+/, '').trimEnd();
+    // Enter behaves like a text editor when pressed inside a line:
+    // keep the text before the caret here and move the remaining text
+    // into a new element of the same type. This works for Action,
+    // Dialogue, Parenthetical, Scene Heading and Transition.
+    const sel=window.getSelection();
+    let full=elText(cur), before=full, hasCaret=false;
+    if(sel&&sel.rangeCount&&cur.contains(sel.anchorNode)){
+      try{
+        const r=sel.getRangeAt(0).cloneRange();
+        if(!r.collapsed) r.deleteContents();
+        const live=window.getSelection();
+        const caret=live&&live.rangeCount?live.getRangeAt(0):r;
+        const pre=document.createRange();
+        pre.selectNodeContents(cur);
+        pre.setEnd(caret.startContainer,caret.startOffset);
+        before=pre.toString();
+        full=elText(cur);
+        hasCaret=true;
+      }catch(_){before=full;}
+    }
+    const after=full.slice(before.length);
+    const atEnd=!after.length;
+
+    // A Character cue followed by dialogue on the same line can be
+    // separated by placing the caret between the cue and the spoken words.
+    if(typeNow==='character'&&hasCaret){
+      const cue=before.trim(), speech=after.replace(/^\s+/, '').trimEnd();
       if(cue&&speech){
         cur.textContent=cue;
         const d=mkEl('dialogue',speech);
@@ -1985,7 +2002,22 @@ editor.addEventListener('keydown',function(e){
         focusAtStart(d);
         updateToolbarActiveState();invalidate();scheduleSave();setTimeout(acUpdate,0);return;
       }
-      // A blank character cue should return to Action; otherwise start Dialogue.
+    }
+
+    // If Enter is inside the text (not at its end), split without changing
+    // the element type. The user can then apply Alt+ shortcuts to the new line.
+    if(!atEnd){
+      const isDual=typeNow==='character'&&cur.getAttribute('data-dual')==='1';
+      cur.textContent=before;
+      if(!before) cur.innerHTML='<br>';
+      const nextEl=mkEl(typeNow,after,null,isDual);
+      if(cur.nextSibling) editor.insertBefore(nextEl,cur.nextSibling); else editor.appendChild(nextEl);
+      focusAtStart(nextEl);
+      updateToolbarActiveState();invalidate();scheduleSave();setTimeout(acUpdate,0);return;
+    }
+
+    // At the end of a line, retain conventional screenplay progression.
+    if(typeNow==='character'){
       if(!elText(cur).trim()){
         cur.className='element action';cur.setAttribute('data-type','action');
         cur.removeAttribute('data-dual');focusAtStart(cur);
@@ -2001,12 +2033,10 @@ editor.addEventListener('keydown',function(e){
       focusAtStart(cur); updateToolbarActiveState(); invalidate(); scheduleSave(); return;
     }
 
-    // Standard screenplay Enter progression.
     let next='action';
     if(typeNow==='dialogue') next='character';
     else if(typeNow==='parenthetical') next='dialogue';
     else if(typeNow==='transition'||typeNow==='act') next='scene-heading';
-    // Scene heading and Action both continue into Action.
     const n=mkEl(next,''); if(cur.nextSibling) editor.insertBefore(n,cur.nextSibling); else editor.appendChild(n);
     focusAtStart(n); updateToolbarActiveState(); invalidate(); scheduleSave(); setTimeout(acUpdate,0);
   }
