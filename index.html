@@ -375,6 +375,12 @@ body.kb nav.tabs{display:none}
   .scene-heading[data-num]::before{left:-0.75in}
   .scene-heading[data-num]::after{right:-0.5in}
 }
+
+.recent-list{display:flex;flex-direction:column;gap:.45rem;margin:.8rem 0;max-height:52vh;overflow:auto}
+.recent-item{display:flex;align-items:center;gap:.6rem;background:var(--panel-2);border:1px solid var(--border);border-radius:9px;padding:.6rem}
+.recent-main{flex:1;min-width:0}.recent-name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-meta{font-size:.7rem;color:var(--text-dim);margin-top:.15rem}
+.recent-actions{display:flex;gap:.3rem;flex-shrink:0}.recent-empty{padding:1.1rem;text-align:center;color:var(--text-dim);background:var(--panel-2);border-radius:9px;font-size:.82rem}
+@media(max-width:520px){.recent-item{align-items:flex-start;flex-wrap:wrap}.recent-actions{width:100%;justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -388,6 +394,7 @@ body.kb nav.tabs{display:none}
       <div class="menu-dropdown-wrap">
         <button class="menubar-btn" data-act="menu" data-m="fileMenu" aria-haspopup="true">File</button>
         <div class="dropdown-menu" id="fileMenu" hidden>
+          <button data-act="recentProjects">Recent projects…</button>
           <button data-act="newProj">New project</button>
           <button data-act="openFile">Open file… <small>.scriptcraft · .fountain</small></button>
           <button data-act="saveFile">Save project <small>Ctrl+S</small></button>
@@ -493,6 +500,7 @@ body.kb nav.tabs{display:none}
     <div class="ribbon-group">
       <button data-act="newProj" title="New project">📁 New</button>
       <button data-act="openFile" title="Open a .scriptcraft or .fountain file">📂 Open</button>
+      <button data-act="recentProjects" title="Open a recent project">🕘 Recent</button>
       <button data-act="saveFile" title="Save project file (Ctrl+S)">💾 Save</button>
       <button data-act="print" title="Print current view">🖨 Print</button>
     </div>
@@ -655,6 +663,13 @@ body.kb nav.tabs{display:none}
   <span id="rdStatus">Ready</span>
   <button class="icon-btn" data-act="rdClose" aria-label="Close table read">✕</button>
 </div>
+
+<dialog id="recentDlg">
+  <h3>Recent projects</h3>
+  <p class="dlg-note">Projects saved on this device. Open a project to continue working, or remove it from this list without deleting its saved project.</p>
+  <div class="recent-list" id="recentList"></div>
+  <div class="dlg-actions"><button type="button" class="primary" data-act="closeDlg" data-d="recentDlg">Close</button></div>
+</dialog>
 
 <dialog id="versionsDlg">
   <h3>Version history</h3>
@@ -1532,7 +1547,9 @@ function safeName(s){return (String(s||'').replace(/[^\w\- ]+/g,'').trim().slice
 const $=function(id){return document.getElementById(id);};
 const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
-const APP_VERSION='3.5.1';
+const RECENT_KEY='scriptcraft:recent-projects';
+let currentProjectId='';
+const APP_VERSION='3.5.2';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
@@ -1629,6 +1646,60 @@ async function storageDelete(key){
   try{localStorage.removeItem(key);}catch(e){}
   return {deleted:true};
 }
+
+function projectStorageKey(id){return 'scriptcraft:project:'+id;}
+async function readRecentProjects(){
+  const r=await storageGet(RECENT_KEY);if(!r||!r.value)return [];
+  try{const a=JSON.parse(r.value);return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string').slice(0,20):[];}catch(e){return [];}
+}
+async function writeRecentProjects(items){await storageSet(RECENT_KEY,JSON.stringify(items.slice(0,20)));}
+async function touchRecentProject(id,title){
+  if(!id)return;
+  const items=await readRecentProjects(),now=new Date().toISOString();
+  const old=items.find(x=>x.id===id)||{};
+  const next={id:id,title:String(title||'Untitled project').slice(0,120),modified:now,opened:old.opened||now};
+  await writeRecentProjects([next].concat(items.filter(x=>x.id!==id)));
+}
+async function registerOpenedProject(id,title){
+  if(!id)return;
+  const items=await readRecentProjects(),now=new Date().toISOString();
+  const old=items.find(x=>x.id===id)||{};
+  await writeRecentProjects([{id:id,title:String(title||'Untitled project').slice(0,120),modified:old.modified||now,opened:now}].concat(items.filter(x=>x.id!==id)));
+}
+function recentDate(value){
+  if(!value)return 'Date unavailable';
+  const d=new Date(value);return isNaN(d.getTime())?'Date unavailable':d.toLocaleString();
+}
+async function showRecentProjects(){
+  const list=$('recentList');list.innerHTML='<div class="recent-empty">Loading projects…</div>';
+  if(!$('recentDlg').open)$('recentDlg').showModal();
+  const items=await readRecentProjects();
+  if(!items.length){list.innerHTML='<div class="recent-empty">No recent projects yet. Your projects will appear here as you work.</div>';return;}
+  list.innerHTML=items.map(function(p){
+    return '<div class="recent-item"><div class="recent-main"><div class="recent-name">'+esc(p.title||'Untitled project')+'</div><div class="recent-meta">Last opened: '+esc(recentDate(p.opened))+' · Last saved: '+esc(recentDate(p.modified))+'</div></div><div class="recent-actions"><button data-act="openRecent" data-id="'+esc(p.id)+'">Open</button><button class="danger" data-act="removeRecent" data-id="'+esc(p.id)+'" title="Remove from recent list">Remove</button></div></div>';
+  }).join('');
+}
+async function openRecentProject(id){
+  if(!id)return;
+  if(dirty)await saveScript();
+  const r=await storageGet(projectStorageKey(id));
+  if(!r||!r.value){toast('This saved project could not be found on this device');return;}
+  let obj;try{obj=JSON.parse(r.value,function(k,v){return k==='__proto__'?undefined:v;});}catch(e){toast('This project could not be opened');return;}
+  if(!obj||!Array.isArray(obj.doc)){toast('This saved project is damaged or unsupported');return;}
+  if(!confirm('Open "'+(obj.title||'Untitled project')+'"? Your current work will be saved first.'))return;
+  clearTimeout(saveTimer);saveTimer=null;
+  const st=mergeState(obj.state);st.theme=state.theme;st.ui.themeSet=state.ui.themeSet;st.ui.tipSeen=true;
+  state=st;loadDoc(cleanDoc(obj.doc));scriptTitle.value=String(obj.title||'UNTITLED SCREENPLAY').slice(0,120);
+  currentProjectId=id;storageSet('scriptcraft:active-project-id',id);fileHandle=null;activeKey=null;dirty=false;refreshAll();switchTab('write');
+  await registerOpenedProject(id,scriptTitle.value);
+  $('recentDlg').close();setStatus('','Saved');toast('Opened '+scriptTitle.value);
+}
+async function removeRecentProject(id){
+  const items=await readRecentProjects();
+  await writeRecentProjects(items.filter(x=>x.id!==id));
+  await showRecentProjects();
+  toast('Removed from Recent Projects. The saved project was not deleted.');
+}
 function emptySeg(){return {id:uid(),title:'Segment 1',rows:[{id:uid(),v:'',a:''}]};}
 
 function defaultState(sample){
@@ -1678,16 +1749,17 @@ function scheduleSave(){saveRevision++;dirty=true;setStatus('saving','Unsaved…
 function projectPayload(){return {format:'scriptcraft',version:3,appVersion:APP_VERSION,title:scriptTitle.value,doc:serializeDoc(),state:state};}
 async function saveScript(){
   clearTimeout(saveTimer); saveTimer=null;
-  if(saving) return;
+  if(saving){while(saving) await new Promise(function(resolve){setTimeout(resolve,40);});if(dirty)return saveScript();return;}
   saving=true;
   while(dirty){
     const revision=saveRevision;
+    const projectId=currentProjectId, projectTitle=scriptTitle.value;
     setStatus('saving','Saving…');
     var payload;
     try{payload=JSON.stringify(projectPayload());}
     catch(e){saving=false;setStatus('error','Could not save');return;}
     var r=null;
-    try{r=await storageSet(STORAGE_KEY,payload);}catch(e){r=null;}
+    try{r=await storageSet(STORAGE_KEY,payload);if(r&&projectId){await storageSet('scriptcraft:active-project-id',projectId);await storageSet('scriptcraft:project:'+projectId,payload);await touchRecentProject(projectId,projectTitle);}}catch(e){r=null;}
     if(!r){
       failCount++; saving=false;
       if(failCount<=2){setStatus('error','Save failed — retrying');clearTimeout(saveTimer);saveTimer=setTimeout(saveScript,1500);}
@@ -2676,7 +2748,7 @@ async function openProjectText(text,name){
     const doc=Array.isArray(obj.doc)?cleanDoc(obj.doc):docFromHTML(obj.content);
     const st=mergeState(obj.state); st.theme=state.theme; st.ui.themeSet=state.ui.themeSet; st.ui.tipSeen=true; st.lastBackup=new Date().toISOString(); state=st;
     loadDoc(doc); scriptTitle.value=typeof obj.title==='string'?obj.title.slice(0,120):'UNTITLED';
-    fileHandle=null; activeKey=null; refreshAll(); scheduleSave(); toast('Opened '+name); return;
+    fileHandle=null; activeKey=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId); refreshAll(); scheduleSave(); toast('Opened '+name); return;
   }
   const looksFdx=isFdx||(!isFountain&&/<FinalDraft\b/i.test(text));
   const res=looksFdx?parseFdx(text):parseFountain(text);
@@ -2687,7 +2759,7 @@ async function openProjectText(text,name){
   if(looksFdx) title=res.title||'';
   else{ title=res.meta.title||''; if(res.meta.author||res.meta.authors) st.author=String(res.meta.author||res.meta.authors).slice(0,80); }
   state=st; loadDoc(res.doc); scriptTitle.value=(title||name.replace(/\.[^.]+$/,'')).slice(0,120);
-  fileHandle=null; activeKey=null; refreshAll(); scheduleSave(); toast('Imported '+name);
+  fileHandle=null; activeKey=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId); refreshAll(); scheduleSave(); toast('Imported '+name);
 }
 $('openFile').addEventListener('change',async function(e){
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
@@ -2700,7 +2772,7 @@ async function clearScript(){
   clearTimeout(saveTimer); saveTimer=null;
   state=carryUi(defaultState(false));
   loadDoc([{t:'scene-heading',x:''}]);
-  scriptTitle.value='UNTITLED SCREENPLAY'; activeKey=null; fileHandle=null;
+  scriptTitle.value='UNTITLED SCREENPLAY'; activeKey=null; fileHandle=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId);
   refreshAll(); scheduleSave(); toast('New blank project created');
 }
 
@@ -2711,6 +2783,9 @@ const ACT={
   help:function(){const d=$('helpDlg');if(d.showModal) d.showModal();else alert('See the Help section in the README.');},
   menu:function(b){toggleMenu(b.dataset.m,b);},
   newProj:clearScript,
+  recentProjects:showRecentProjects,
+  openRecent:function(b){openRecentProject(b.dataset.id);},
+  removeRecent:function(b){removeRecentProject(b.dataset.id);},
   openFile:function(){$('openFile').click();},
   saveFile:saveProjectFile,
   pdf:function(){exportPDF();},
@@ -3430,6 +3505,7 @@ async function loadScript(){
     }catch(e){doc=null;}
   }
   if(!doc){
+    dirtyLoad=true;
     state=defaultState(false); state.ui.tipSeen=true;
     title='THE MESSAGE';
     doc=DEMO_DOC.map(function(o){return {t:o.t,x:o.x};});
@@ -3440,10 +3516,15 @@ async function loadScript(){
   if(JSON.stringify(norm)!==JSON.stringify(doc)) dirtyLoad=true;
   doc=norm;
   scriptTitle.value=(title||'UNTITLED SCREENPLAY').slice(0,120);
+  const activeIdResult=await storageGet('scriptcraft:active-project-id');
+  currentProjectId=activeIdResult&&activeIdResult.value?String(activeIdResult.value):uid();
+  await storageSet('scriptcraft:active-project-id',currentProjectId);
   loadDoc(doc);
   initPanes(); renderKeyDeck(); refreshAll(); switchTab('write');
   const first=getData().scenes[0]; if(first) activeKey=first.key;
   refreshChrome(); setStatus('','Saved');
+  await registerOpenedProject(currentProjectId,scriptTitle.value);
+  if(result&&result.value){try{await storageSet(projectStorageKey(currentProjectId),result.value);}catch(e){}}
   if(dirtyLoad) scheduleSave();
   if(!mqMobile.matches){const f0=editor.firstElementChild;if(f0) focusAtStart(f0);}
   requestAnimationFrame(fitSheet);
