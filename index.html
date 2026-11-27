@@ -419,10 +419,13 @@ body.kb nav.tabs{display:none}
       <button class="home-action" data-act="newFromHome"><span class="home-icon">＋</span><strong>New Project</strong><span>Start a blank screenplay or production document</span></button>
       <button class="home-action" data-act="openFile"><span class="home-icon">📂</span><strong>Open Project</strong><span>Open a saved ScriptCraft project file</span></button>
       <button class="home-action" data-act="importFile"><span class="home-icon">⇩</span><strong>Import Screenplay</strong><span>Bring in Fountain, Final Draft or TXT files</span></button>
+      <button class="home-action" data-act="backupAll"><span class="home-icon">🛡️</span><strong>Back Up All Projects</strong><span>Download a safety copy of your saved projects</span></button>
+      <button class="home-action" data-act="restoreBackup"><span class="home-icon">♻️</span><strong>Restore a Backup</strong><span>Bring projects back from a ScriptCraft backup</span></button>
+      <button class="home-action" data-act="restorePrevious"><span class="home-icon">↶</span><strong>Previous Versions</strong><span>Recover an earlier saved version of this project</span></button>
     </div>
     <div class="home-section-head"><div><h2>Project Dashboard</h2><div class="home-dashboard-count" id="homeProjectCount">Your projects on this device</div></div><button type="button" data-act="recentProjects">View all projects</button></div>
     <div class="home-recent" id="homeRecentList"><div class="home-empty">Loading your projects…</div></div>
-    <div class="home-footer"><span>Works offline · Your projects are saved on this device</span><span id="homeVersion">ScriptCraft v3.5.6</span></div>
+    <div class="home-footer"><span>Works offline · Your projects are saved on this device</span><span id="homeVersion">ScriptCraft v3.6.0</span></div>
   </div>
 </section>
 
@@ -444,6 +447,9 @@ body.kb nav.tabs{display:none}
           <button data-act="saveAs">Save as…</button>
           <button data-act="openInfo">Script info… <small>author · company</small></button>
           <button data-act="openVersions">Version history…</button>
+          <button data-act="backupAll">Back up all projects…</button>
+          <button data-act="restoreBackup">Restore backup…</button>
+          <button data-act="restorePrevious">Restore previous save…</button>
           <hr>
           <button data-act="pdfSp">Export PDF — Screenplay <small>offline</small></button>
           <button data-act="pdfAv">Export PDF — A/V document <small>offline</small></button>
@@ -698,6 +704,7 @@ body.kb nav.tabs{display:none}
 <div class="tagmenu" id="tagMenu" hidden></div>
 <input type="file" id="openFile" accept=".scriptcraft,.json,application/json" hidden>
 <input type="file" id="importFile" accept=".fountain,.fdx,.txt,text/plain,text/xml,application/xml" hidden>
+<input type="file" id="backupFile" accept=".scbackup,.json,application/json" hidden>
 <input type="file" id="imgPick" accept="image/*" hidden>
 <div class="ac" id="ac" hidden></div>
 <div class="toast" id="toast" role="status"></div>
@@ -1595,7 +1602,7 @@ const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
 const RECENT_KEY='scriptcraft:recent-projects';
 let currentProjectId='';
-const APP_VERSION='3.5.7';
+const APP_VERSION='3.6.0';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
@@ -1694,6 +1701,72 @@ async function storageDelete(key){
 }
 
 function projectStorageKey(id){return 'scriptcraft:project:'+id;}
+function safetyHistoryKey(id){return 'scriptcraft:safety-history:'+id;}
+async function keepSafetySnapshot(id,oldPayload,newPayload){
+  if(!id||!oldPayload||oldPayload===newPayload)return;
+  try{
+    const oldObj=JSON.parse(oldPayload),newObj=JSON.parse(newPayload);
+    if(!oldObj||!Array.isArray(oldObj.doc)||!newObj||!Array.isArray(newObj.doc))return;
+    const got=await storageGet(safetyHistoryKey(id));let list=[];
+    if(got&&got.value){try{list=JSON.parse(got.value);if(!Array.isArray(list))list=[];}catch(e){list=[];}}
+    list.unshift({date:new Date().toISOString(),title:String(oldObj.title||'Untitled project'),payload:oldPayload});
+    list=list.slice(0,10);
+    await storageSet(safetyHistoryKey(id),JSON.stringify(list));
+  }catch(e){console.warn('Could not create safety snapshot',e);}
+}
+async function listSavedProjectIds(){
+  const ids=new Set();
+  try{const db=await scriptCraftDb();const keys=await new Promise(function(resolve,reject){const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').getAllKeys();req.onsuccess=function(){resolve(req.result||[]);};req.onerror=function(){reject(req.error);};});keys.forEach(function(k){const m=String(k).match(/^scriptcraft:project:(.+)$/);if(m)ids.add(m[1]);});}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),m=String(k||'').match(/^scriptcraft:project:(.+)$/);if(m)ids.add(m[1]);}}catch(e){}
+  const recent=await readRecentProjects();recent.forEach(function(p){ids.add(p.id);});
+  if(currentProjectId)ids.add(currentProjectId);return Array.from(ids);
+}
+async function backupAllProjects(){
+  if(dirty)await saveScript();
+  const ids=await listSavedProjectIds();
+  const projects=[];
+  for(const id of ids){const r=await storageGet(projectStorageKey(id));if(r&&r.value){try{const obj=JSON.parse(r.value);if(Array.isArray(obj.doc))projects.push({id:id,title:String(obj.title||'Untitled project'),payload:r.value});}catch(e){}}}
+  const main=await storageGet(STORAGE_KEY);
+  if(!projects.length&&main&&main.value){try{const obj=JSON.parse(main.value);if(Array.isArray(obj.doc))projects.push({id:currentProjectId||uid(),title:String(obj.title||'Untitled project'),payload:main.value});}catch(e){}}
+  if(!projects.length){toast('No saved projects were found to back up');return;}
+  const pack={format:'scriptcraft-backup',backupVersion:1,appVersion:APP_VERSION,createdAt:new Date().toISOString(),projects:projects};
+  const stamp=new Date().toISOString().slice(0,10);
+  download(new Blob([JSON.stringify(pack)],{type:'application/json'}),'ScriptCraft-Backup-'+stamp+'.scbackup');
+  toast('Backup created: '+projects.length+' project'+(projects.length===1?'':'s'));
+}
+async function restoreBackupFile(file){
+  if(!file)return;
+  if(file.size>100*1024*1024){toast('Backup is too large (maximum 100 MB)');return;}
+  let pack;try{pack=JSON.parse(await file.text());}catch(e){toast('This backup file could not be read');return;}
+  if(!pack||pack.format!=='scriptcraft-backup'||!Array.isArray(pack.projects)||!pack.projects.length){toast('This is not a valid ScriptCraft backup');return;}
+  const valid=pack.projects.filter(function(p){if(!p||typeof p.payload!=='string')return false;try{const o=JSON.parse(p.payload);return o&&Array.isArray(o.doc);}catch(e){return false;}});
+  if(!valid.length){toast('No valid projects were found in this backup');return;}
+  if(!confirm('Restore '+valid.length+' project(s) from this backup? Existing projects with the same IDs will be preserved as safety snapshots first.'))return;
+  if(dirty)await saveScript();
+  let restored=0,activeRestored=false;
+  for(const p of valid){
+    const id=String(p.id||uid());const old=await storageGet(projectStorageKey(id));
+    if(old&&old.value)await keepSafetySnapshot(id,old.value,p.payload);
+    const ok=await storageSet(projectStorageKey(id),p.payload);
+    if(ok){restored++;const obj=JSON.parse(p.payload);await touchRecentProject(id,obj.title||p.title||'Untitled project');if(id===currentProjectId){await storageSet(STORAGE_KEY,p.payload);activeRestored=true;}}
+  }
+  await renderHomeRecent();toast('Restored '+restored+' of '+valid.length+' project(s)');
+  if(activeRestored)setTimeout(function(){location.reload();},900);
+}
+async function restorePreviousSave(){
+  if(!currentProjectId){toast('Open a saved project first');return;}
+  if(dirty)await saveScript();
+  const r=await storageGet(safetyHistoryKey(currentProjectId));let list=[];
+  if(r&&r.value){try{list=JSON.parse(r.value)||[];}catch(e){}}
+  if(!list.length){toast('No automatic previous saves are available yet');return;}
+  const choices=list.map(function(v,i){return (i+1)+'. '+(v.title||'Untitled')+' — '+new Date(v.date).toLocaleString();}).join('\n');
+  const answer=prompt('Choose a previous save to recover. It will open as a NEW project, leaving your current project untouched.\n\n'+choices,'1');
+  if(answer===null)return;const n=parseInt(answer,10);if(!Number.isInteger(n)||n<1||n>list.length){toast('Invalid version number');return;}
+  const chosen=list[n-1];
+  if(!confirm('Open this previous save as a separate project? Your current project will not be overwritten.'))return;
+  await openProjectText(chosen.payload,'Recovered - '+(chosen.title||'Project')+'.scriptcraft');
+}
+$('backupFile').addEventListener('change',function(e){const f=e.target.files[0];e.target.value='';if(f)restoreBackupFile(f);});
 async function readRecentProjects(){
   const r=await storageGet(RECENT_KEY);if(!r||!r.value)return [];
   try{const a=JSON.parse(r.value);return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string').slice(0,20):[];}catch(e){return [];}
@@ -1845,7 +1918,7 @@ async function saveScript(){
     try{payload=JSON.stringify(projectPayload());}
     catch(e){saving=false;setStatus('error','Could not save');return;}
     var r=null;
-    try{r=await storageSet(STORAGE_KEY,payload);if(r&&projectId){await storageSet('scriptcraft:active-project-id',projectId);await storageSet('scriptcraft:project:'+projectId,payload);await touchRecentProject(projectId,projectTitle);}}catch(e){r=null;}
+    try{if(projectId){const previous=await storageGet('scriptcraft:project:'+projectId);if(previous&&previous.value)await keepSafetySnapshot(projectId,previous.value,payload);}r=await storageSet(STORAGE_KEY,payload);if(r&&projectId){await storageSet('scriptcraft:active-project-id',projectId);await storageSet('scriptcraft:project:'+projectId,payload);await touchRecentProject(projectId,projectTitle);}}catch(e){r=null;}
     if(!r){
       failCount++; saving=false;
       if(failCount<=2){setStatus('error','Save failed — retrying');clearTimeout(saveTimer);saveTimer=setTimeout(saveScript,1500);}
@@ -2933,6 +3006,9 @@ const ACT={
   zoomOut:function(){pageZoom=Math.max(0.7,(pageZoom||1)/1.18);fitSheet();},
   togPageBreaks:function(){state.ui.pageBreaks=state.ui.pageBreaks===false;updateMenuInfo();scheduleSave();doPageBreaks();toast('Page breaks '+(state.ui.pageBreaks?'shown':'hidden'));},
   openVersions:openVersions,
+  backupAll:backupAllProjects,
+  restoreBackup:function(){$('backupFile').click();},
+  restorePrevious:restorePreviousSave,
   verSave:async function(){
     const name=$('verName').value.trim()||('Version '+(versionsCache.length+1));
     const ok=await addVersion(name,false);
