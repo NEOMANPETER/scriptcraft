@@ -1508,15 +1508,17 @@ function buildPDF(contents,title){
 
 /* ---------- Fountain ---------- */
 function parseFountain(text){
-  const lines=String(text).replace(/\r\n?/g,'\n').split('\n');
+  const lines=String(text).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
   const doc=[], meta={}; var i=0;
   const KEYS=['title','credit','author','authors','source','draft date','date','contact','copyright','notes','company','revision','based on','subtitle'];
   if(/^[A-Za-z ]{2,20}:/.test(lines[0]||'')){
     var j=0, ok=true; const tmp={};
+    var lastKey='';
     while(j<lines.length&&lines[j].trim()!==''){
       const m=/^([A-Za-z ]{2,20}):\s*(.*)$/.exec(lines[j]);
-      if(m){ const k=m[1].trim().toLowerCase(); if(KEYS.indexOf(k)<0){ok=false;break;} tmp[k]=m[2]; }
-      else if(!/^\s/.test(lines[j])){ok=false;break;}
+      if(m){ const k=m[1].trim().toLowerCase(); if(KEYS.indexOf(k)<0){ok=false;break;} tmp[k]=m[2]; lastKey=k; }
+      else if(/^\s+/.test(lines[j])&&lastKey){tmp[lastKey]+='\n'+lines[j].trim();}
+      else {ok=false;break;}
       j++;
     }
     if(ok&&Object.keys(tmp).length){ Object.keys(tmp).forEach(function(k){meta[k]=tmp[k];}); i=j; }
@@ -1532,13 +1534,15 @@ function parseFountain(text){
     }
     if(block.length===1&&(/^>[^<]*$/.test(first)||(/TO:$/.test(first)&&first===first.toUpperCase()))){ doc.push({t:'transition',x:first.replace(/^>\s*/,'')}); return; }
     if(block.length===1&&/^#+\s*\S/.test(first)){ doc.push({t:'act',x:first.replace(/^#+\s*/,'')}); return; }
+    const forcedCharacter=first.charAt(0)==='@';
+    const forcedAction=first.charAt(0)==='!';
     const core=first.replace(/\(.*?\)/g,'').replace(/^@/,'').replace(/\s*\^$/,'').trim();
-    if(block.length>=2&&/[A-Z]/.test(core)&&core===core.toUpperCase()&&!/^!/.test(first)){
+    if(block.length>=2&&(forcedCharacter||(/[A-Z]/.test(core)&&core===core.toUpperCase()))&&!forcedAction){
       const ch={t:'character',x:first.replace(/^@/,'').replace(/\s*\^$/,'')};
       if(/\^\s*$/.test(first)) ch.d=true;
       doc.push(ch);
       var dlg=[];
-      const flush=function(){ if(dlg.length){doc.push({t:'dialogue',x:fixNotes(dlg.join(' '))});dlg=[];} };
+      const flush=function(){ if(dlg.length){doc.push({t:'dialogue',x:fixNotes(dlg.join('\n'))});dlg=[];} };
       block.slice(1).forEach(function(l){ const t=l.trim(); if(/^\(.*\)$/.test(t)){flush();doc.push({t:'parenthetical',x:t});} else dlg.push(t); });
       flush(); return;
     }
@@ -1602,7 +1606,7 @@ function toFdx(doc,title,author,meta,opts){
     return '<Paragraph'+attrs+'><Text>'+xmlEsc(x)+'</Text></Paragraph>\n';
   };
   var sceneCounter=0;
-  const metaPack={title:title||tp.title||'Untitled',titlePage:{subtitle:tp.subtitle||'',writtenBy:author||tp.writtenBy||'',additionalWriters:tp.additionalWriters||'',basedOn:tp.basedOn||'',draftLabel:tp.draftLabel||'',date:tp.date||'',copyright:tp.copyright||'',contact:tp.contact||'',company:tp.company||''}};
+  const metaPack={title:title||tp.title||'Untitled',titlePage:{subtitle:tp.subtitle||'',writtenBy:author||tp.writtenBy||'',additionalWriters:tp.additionalWriters||'',basedOn:tp.basedOn||'',draftLabel:tp.draftLabel||'',date:tp.date||'',copyright:tp.copyright||'',contact:tp.contact||'',company:tp.company||'',layout:['standard','minimal','production'].indexOf(tp.layout)>=0?tp.layout:'standard'}};
   var out='<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<!--SC_META:'+encodeURIComponent(JSON.stringify(metaPack))+'-->\n<FinalDraft DocumentType="Script" Template="No" Version="3">\n<Content>\n';
   groupDual((doc||[]).map(function(o,i){const c=Object.assign({},o);c.src=i;return c;})).forEach(function(o){
     if(o.t==='dual'){ out+='<Paragraph><DualDialogue>\n'+o.l.map(para).join('')+o.r.map(para).join('')+'</DualDialogue></Paragraph>\n'; }
@@ -1616,13 +1620,31 @@ function toFdx(doc,title,author,meta,opts){
 }
 function parseFdx(xml){
   xml=String(xml); var title='',meta={};
-  const sm=/<!--SC_META:([\s\S]*?)-->/.exec(xml);if(sm){try{const pack=JSON.parse(decodeURIComponent(sm[1]));if(pack&&pack.titlePage)meta=Object.assign({},pack.titlePage,{author:pack.titlePage.writtenBy||''});if(pack&&pack.title)title=String(pack.title);}catch(e){}}
+  const sm=/<!--SC_META:([\s\S]*?)-->/.exec(xml);if(sm){try{const pack=JSON.parse(decodeURIComponent(sm[1]));if(pack&&pack.titlePage)meta=Object.assign({},meta,pack.titlePage,{author:pack.titlePage.writtenBy||meta.author||''});if(pack&&pack.title)title=String(pack.title);}catch(e){}}
   const tp=/<TitlePage\b[\s\S]*?<\/TitlePage>/i.exec(xml);
   if(tp){
-    const texts=[], reText=/<Text\b[^>]*>([\s\S]*?)<\/Text>/gi; let tm;
-    while((tm=reText.exec(tp[0])))texts.push(xmlDecode(tm[1]).trim());
-    if(texts.length&&!title)title=texts[0];
-    const creditAt=texts.findIndex(function(v){return /^written by$/i.test(v);});if(!meta.author){if(creditAt>=0&&texts[creditAt+1])meta.author=texts[creditAt+1];else if(texts.length>1)meta.author=texts[1];}
+    const fields=[], rePara=/<Paragraph\b([^>]*)>([\s\S]*?)<\/Paragraph>/gi; let pm;
+    while((pm=rePara.exec(tp[0]))){
+      const tm=/<Text\b[^>]*>([\s\S]*?)<\/Text>/i.exec(pm[2]);
+      if(!tm)continue;
+      const typeMatch=/\bType=["']([^"']+)["']/i.exec(pm[1]);
+      fields.push({type:typeMatch?typeMatch[1].toLowerCase():'',text:xmlDecode(tm[1]).trim()});
+    }
+    const texts=fields.map(function(f){return f.text;});
+    const field=function(names){const f=fields.find(function(x){return names.indexOf(x.type)>=0;});return f?f.text:'';};
+    if(!title)title=field(['title'])||texts[0]||'';
+    const creditAt=texts.findIndex(function(v){return /^written by$/i.test(v);});
+    if(!meta.author)meta.author=field(['author','written by'])||(creditAt>=0&&texts[creditAt+1]?texts[creditAt+1]:(texts.length>1?texts[1]:''));
+    const subtitle=field(['subtitle']); if(subtitle&&!meta.subtitle)meta.subtitle=subtitle;
+    const additional=field(['additional writers','additionalwriters','authors']); if(additional&&!meta.additionalWriters)meta.additionalWriters=additional;
+    const source=field(['source','based on']); if(source&&!meta.basedOn)meta.basedOn=source;
+    const draft=field(['draft','revision']); if(draft&&!meta.draftLabel)meta.draftLabel=draft;
+    const date=field(['date','draft date']); if(date&&!meta.date)meta.date=date;
+    const copyright=field(['copyright']); if(copyright&&!meta.copyright)meta.copyright=copyright;
+    const contact=field(['contact']); if(contact&&!meta.contact)meta.contact=contact;
+    const company=field(['company']); if(company&&!meta.company)meta.company=company;
+    // Our own exports also include an encoded metadata comment; typed title-page fields
+    // fill gaps when importing files produced by other Final Draft-compatible apps.
     xml=xml.replace(tp[0],'');
   }
   const MAP={'scene heading':'scene-heading','action':'action','character':'character','parenthetical':'parenthetical','dialogue':'dialogue','transition':'transition','new act':'act','end of act':'act','general':'action','shot':'action','cast list':'action'};
@@ -3389,7 +3411,7 @@ function exportPDF(which,configured){
 }
 function exportFountain(){
   if(state.mode==='av'){toast('Fountain export is for screenplay mode. Switch to Screenplay or export the A/V project as PDF.');return;}
-  download(new Blob([toFountain(serializeDoc(true),scriptTitle.value,state.author,state.titlePage||{},pdfOpts())],{type:'text/plain;charset=utf-8'}),safeName(scriptTitle.value)+'.fountain');
+  download(new Blob([toFountain(serializeDoc(true),scriptTitle.value,state.author,state.titlePage||{},pdfOpts())],{type:'text/plain;charset=UTF-8'}),safeName(scriptTitle.value)+'.fountain');
 }
 
 var fileHandle=null;
