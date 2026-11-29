@@ -890,10 +890,10 @@ function ruleOp(x1,y1,x2,y2,H,g){return 'q '+(g||0.6)+' G 0.5 w '+x1.toFixed(2)+
 
 /* ---------- screenplay layout ---------- */
 const SP={
-  'scene-heading':{ind:0,w:60,before:2,upper:1,keep:1},
+  'scene-heading':{ind:0,w:60,before:2,upper:1,keep:1}, // keep with the opening action lines
   'action':{ind:0,w:60,before:1},
-  'character':{ind:22,w:38,before:1,upper:1,keep:1},
-  'parenthetical':{ind:16,w:24,before:0,keep:1},
+  'character':{ind:22,w:38,before:1,upper:1,keep:1}, // keep cue with dialogue
+  'parenthetical':{ind:16,w:24,before:0,keep:1}, // keep with following dialogue
   'dialogue':{ind:10,w:35,before:0},
   'transition':{ind:0,w:60,before:1,upper:1,align:'right'},
   'act':{ind:0,w:60,before:2,upper:1,align:'center'}
@@ -987,42 +987,60 @@ function spUnits(doc,opts){
 }
 function paginate(units,max,opts){
   opts=opts||{};
+  max=Math.max(1,Math.floor(Number(max)||1));
   const contd=opts.contd!==false;
   const pages=[[]];
   const cur=function(){return pages[pages.length-1];};
-  const newPage=function(){pages.push([]);};
-  const blanksFor=function(u){return cur().length===0?0:u.before;};
+  const newPage=function(){if(cur().length) pages.push([]);};
+  const blanksFor=function(u){return cur().length===0?0:Math.max(0,Math.floor(Number(u.before)||0));};
+  const nextContent=function(from){
+    for(var n=from;n<units.length;n++) if(units[n]&&units[n].lines&&units[n].lines.length) return units[n];
+    return null;
+  };
+  const keepAhead=function(u,i){
+    if(!u.keep) return 0;
+    const nx=nextContent(i+1); if(!nx) return 0;
+    if(u.t==='scene-heading') return Math.min(2,nx.lines.length);
+    if(u.t==='character') return Math.min(2,nx.lines.length);
+    if(u.t==='parenthetical') return Math.min(1,nx.lines.length);
+    return 0;
+  };
   for(var i=0;i<units.length;i++){
     const u=units[i];
-    var need=blanksFor(u)+u.lines.length;
-    if(u.nosplit&&need>max-cur().length&&need<=max&&cur().length>0) newPage();
-    if(u.keep){
-      var j=i;
-      while(units[j].keep&&j+1<units.length&&j-i<3){ j++; const uj=units[j]; need+=uj.before+(uj.keep?uj.lines.length:Math.min((contd&&uj.speaker)?3:2,uj.lines.length)); }
-      if(need>max-cur().length&&need<=max&&cur().length>0) newPage();
-    }
-    var lines=u.lines.slice(), first=true;
+    if(!u||!u.lines||!u.lines.length) continue;
+    var lines=u.lines.slice();
+    const ahead=keepAhead(u,i);
+    const minBlock=blanksFor(u)+lines.length+ahead;
+    if(cur().length&&minBlock<=max&&minBlock>max-cur().length) newPage();
+    var first=true;
     while(lines.length){
       const b=first?blanksFor(u):0;
-      const rem=max-cur().length-b;
-      if(lines.length<=rem){ for(var k=0;k<b;k++) cur().push(null); lines.forEach(function(l){cur().push(l);}); break; }
-      if(rem>=2){
-        var take=rem, more=false;
-        if(contd&&u.t==='dialogue'&&u.speaker){ var t2=rem-1; if(lines.length-t2<2) t2--; if(t2>=2){take=t2;more=true;} }
-        if(!more&&lines.length-take<2) take--;
-        if(take>=2){
-          for(var k2=0;k2<b;k2++) cur().push(null);
-          lines.slice(0,take).forEach(function(l){cur().push(l);});
-          if(more) cur().push({s:'(MORE)',ind:22,bold:false});
-          lines=lines.slice(take); newPage();
-          if(more) cur().push({s:u.speaker.replace(/\s*\(CONT'D\)\s*$/i,'')+" (CONT'D)",ind:22,bold:false});
-          first=false; continue;
-        }
+      var rem=max-cur().length-b;
+      if(lines.length<=rem){
+        for(var z=0;z<b;z++) cur().push(null);
+        lines.forEach(function(l){cur().push(l);});
+        break;
       }
-      if(cur().length>0){ newPage(); first=false; continue; }
-      cur().push(lines.shift());
+      // Avoid a one-line fragment at either end of a split block.
+      if(rem<2){if(cur().length){newPage();first=false;continue;}cur().push(lines.shift());first=false;continue;}
+      var take=Math.min(rem,lines.length-2);
+      var more=false;
+      if(u.t==='dialogue'&&contd&&u.speaker){
+        // Reserve one line for (MORE); the next page receives the continued cue.
+        var dialogueTake=Math.min(rem-1,lines.length-2);
+        if(dialogueTake>=2){take=dialogueTake;more=true;}
+      }
+      if(take<2){if(cur().length){newPage();first=false;continue;}cur().push(lines.shift());first=false;continue;}
+      for(var q=0;q<b;q++) cur().push(null);
+      lines.slice(0,take).forEach(function(l){cur().push(l);});
+      if(more) cur().push({s:'(MORE)',ind:22,bold:false,continuation:true});
+      lines=lines.slice(take);
+      newPage();
+      if(more) cur().push({s:u.speaker.replace(/\s*\(CONT'D\)\s*$/i,'')+" (CONT'D)",ind:22,bold:false,continuation:true});
+      first=false;
     }
   }
+  while(pages.length>1&&pages[pages.length-1].length===0) pages.pop();
   return pages;
 }
 function pageMap(doc,opts){
@@ -1072,6 +1090,7 @@ function titlePageContent(title,author,revLabel,P){
   if(revLabel){ const rl=pdfSafe(revLabel); ops.push(tx('F1',10,(P.w-rl.length*6)/2,96,rl)); }
   return ops.join('\n');
 }
+// Screenplay pagination is shared by PDF export and the editor's page-break preview.
 function layoutScreenplay(doc,title,author,opts){
   opts=opts||{};
   const P=paperOf(opts), rl=opts.revLabel||'';
@@ -1627,7 +1646,7 @@ const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
 const RECENT_KEY='scriptcraft:recent-projects';
 let currentProjectId='';
-const APP_VERSION='3.8.0';
+const APP_VERSION='3.9.0';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
@@ -1890,7 +1909,10 @@ function emptySeg(){return {id:uid(),title:'Segment 1',rows:[{id:uid(),v:'',a:''
 function defaultState(sample){
   return {theme:'light',mode:'screenplay',author:'',company:'',rev:'white',revBase:null,callSheet:{callTime:'',location:'',weather:'',hospital:''},
           schedule:{},storyboard:{},characters:{},locations:{},propsMeta:{},assets:[],checks:{},synopsis:{},av:{segments:[]},
-          breakdownMeta:{},productionItems:[],productionTasks:{},scenePlanning:{},lastBackup:'',
+          breakdownMeta:{},productionItems:[],productionTasks:{},scenePlanning:{},
+          titlePage:{title:'',subtitle:'',writtenBy:'',additionalWriters:'',basedOn:'',draftLabel:'',date:'',copyright:'',contact:'',company:'',layout:'standard'},
+          exportSettings:{paper:'a4',includeTitlePage:true,sceneNums:true,revisionMarks:true,pageNumbers:true,contd:true},
+          documentSettings:{fontFamily:'Courier Prime',fontSize:12,lineHeight:12},lastBackup:'',
           ui:{tipSeen:false,snooze:0,sceneNums:true,contd:true,themeSet:false,paper:'a4',pageBreaks:true,enterCycle:true}};
 }
 function carryUi(st){
@@ -1924,6 +1946,20 @@ function mergeState(s){
   Object.keys(b.scenePlanning).forEach(function(k){var x=b.scenePlanning[k];if(!x||typeof x!=='object'){delete b.scenePlanning[k];return;}['duration','start','finish','date','location','notes'].forEach(function(f){x[f]=String(x[f]||'').slice(0, f==='notes'?2000:160);});x.priority=['low','normal','high','urgent'].indexOf(x.priority)>=0?x.priority:'normal';});
   if(Array.isArray(s.assets)) b.assets=s.assets.filter(function(a){return a&&typeof a==='object';}).map(cleanAsset);
   if(s.av&&Array.isArray(s.av.segments)) b.av.segments=s.av.segments.filter(function(x){return x&&typeof x==='object';}).map(cleanSeg);
+  // 3.9.0 document metadata: normalize without mutating or dropping legacy project fields.
+  const tp=s.titlePage&&typeof s.titlePage==='object'?s.titlePage:{};
+  ['title','subtitle','writtenBy','additionalWriters','basedOn','draftLabel','date','copyright','contact','company'].forEach(function(k){
+    const fallback=k==='writtenBy'?b.author:(k==='company'?b.company:'');
+    b.titlePage[k]=String(tp[k]!==undefined?tp[k]:fallback||'').slice(0,500);
+  });
+  b.titlePage.layout=['standard','minimal','production'].indexOf(tp.layout)>=0?tp.layout:'standard';
+  const es=s.exportSettings&&typeof s.exportSettings==='object'?s.exportSettings:{};
+  b.exportSettings={paper:es.paper==='letter'?'letter':(es.paper==='a4'?'a4':(s.ui&&s.ui.paper==='letter'?'letter':'a4')),
+    includeTitlePage:es.includeTitlePage!==false,sceneNums:es.sceneNums!==undefined?es.sceneNums!==false:!(s.ui&&s.ui.sceneNums===false),
+    revisionMarks:es.revisionMarks!==false,pageNumbers:es.pageNumbers!==false,
+    contd:es.contd!==undefined?es.contd!==false:!(s.ui&&s.ui.contd===false)};
+  const ds=s.documentSettings&&typeof s.documentSettings==='object'?s.documentSettings:{};
+  b.documentSettings={fontFamily:'Courier Prime',fontSize:12,lineHeight:12};
   if(s.ui&&typeof s.ui==='object'){
     b.ui.tipSeen=!!s.ui.tipSeen; b.ui.snooze=Number(s.ui.snooze)||0; b.ui.sceneNums=s.ui.sceneNums!==false; b.ui.contd=s.ui.contd!==false;
     b.ui.themeSet=themeSet; b.ui.paper=s.ui.paper==='letter'?'letter':'a4'; b.ui.pageBreaks=s.ui.pageBreaks!==false; b.ui.enterCycle=s.ui.enterCycle!==false;
