@@ -361,11 +361,11 @@ table.dood td.nm{text-align:left;font-weight:600}
 }
 body.kb nav.tabs{display:none}
 
-@page { size: letter; margin: 1in 1in 1in 1.5in;
+@page { size: A4; margin: 1in 1in .875in 1.5in;
   @top-right { content: counter(page) "."; font-family: "Courier Prime", "Courier New", Courier, monospace; font-size: 12pt; font-weight: 400; }
 }
 @page :first { @top-right { content: none; } }
-@page a4sheet { size: A4; margin: 1in 1.07in 1in 1.5in;
+@page a4sheet { size: A4; margin: 1in 1in .875in 1.5in;
   @top-right { content: counter(page) "."; font-family: "Courier Prime", "Courier New", Courier, monospace; font-size: 12pt; font-weight: 400; }
 }
 @media print{
@@ -440,6 +440,25 @@ body.kb nav.tabs{display:none}
   .print-title-page[data-layout="production"] .tp-main{margin-top:18%}
 }
 
+
+/* ---------- 3.9.0 Stage 4: unified screenplay export settings ---------- */
+.export-settings-dialog{width:min(95vw,1040px);max-width:1040px}
+.export-settings-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:1.1rem;align-items:start}
+.export-settings-fields{min-width:0}.export-margin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;margin:.35rem 0 .9rem}
+.export-margin-grid input,.export-settings-fields select,.export-settings-fields input[type=text]{width:100%}
+.export-check-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin:.45rem 0 .9rem}
+.export-check-grid label{display:flex;gap:.45rem;align-items:center;font-size:.78rem;color:var(--text-main)}
+.export-check-grid input{width:16px;height:16px;accent-color:var(--accent)}
+.export-preview-wrap{position:sticky;top:0}.export-preview{background:#fff;color:#111;aspect-ratio:210/297;max-height:62vh;min-height:380px;box-shadow:0 8px 28px rgba(0,0,0,.2);position:relative;overflow:hidden;font-family:'Courier Prime','Courier New',monospace;font-size:clamp(7px,.8vw,10px);padding:0}
+.export-preview[data-paper="letter"]{aspect-ratio:8.5/11}
+.export-preview-body{position:absolute;inset:16% 17% 14% 24%;font-size:1em;line-height:1.45}
+.export-preview-scene{font-weight:700;white-space:nowrap;margin-bottom:1.2em}
+.export-preview-line{height:.9em;border-bottom:1px solid #ddd;width:90%;margin:.55em 0}.export-preview-line.short{width:52%}
+.export-preview-char{margin:1.3em 0 0 30%;font-weight:700}.export-preview-dialogue{margin-left:15%;width:65%}
+.export-preview-head{position:absolute;top:5%;left:8%;right:8%;display:flex;justify-content:space-between;font-size:.9em}
+.export-preview-foot{position:absolute;bottom:4%;left:8%;right:8%;display:flex;justify-content:space-between;color:#555;font-size:.8em}
+@media(max-width:760px){.export-settings-grid{grid-template-columns:1fr}.export-preview-wrap{position:static}.export-preview{min-height:300px;max-height:45vh}.export-margin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -487,6 +506,7 @@ body.kb nav.tabs{display:none}
           <button data-act="saveAs">Save as…</button>
           <button data-act="openInfo">Script info… <small>author · company</small></button>
           <button data-act="openTitlePage">Title page… <small>layouts · credits · contact</small></button>
+          <button data-act="openExportSettings">Screenplay export settings… <small>paper · margins · revisions · numbering</small></button>
           <button data-act="openVersions">Version history…</button>
           <button data-act="backupAll">Back up all projects…</button>
           <button data-act="restoreBackup">Restore backup…</button>
@@ -813,6 +833,53 @@ body.kb nav.tabs{display:none}
   </div>
 </dialog>
 
+<dialog id="exportSettingsDlg" class="export-settings-dialog">
+  <h3>Screenplay export settings</h3>
+  <p class="dlg-note">Configure screenplay PDF output. These preferences are saved with this project and do not change A/V or production-document layouts.</p>
+  <div class="export-settings-grid">
+    <div class="export-settings-fields">
+      <div class="row">
+        <div class="field-group"><label class="field-label" for="exPaper">Paper size</label><select id="exPaper"><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
+        <div class="field-group"><label class="field-label" for="exFontSize">Screenplay font size</label><select id="exFontSize"><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option></select></div>
+        <div class="field-group"><label class="field-label" for="exLineHeight">Line spacing</label><select id="exLineHeight"><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option></select></div>
+      </div>
+      <div class="field-label">Page margins (inches)</div>
+      <div class="export-margin-grid">
+        <div class="field-group"><label class="field-label" for="exMarginTop">Top</label><input id="exMarginTop" type="number" min="0.25" max="2.5" step="0.05"></div>
+        <div class="field-group"><label class="field-label" for="exMarginBottom">Bottom</label><input id="exMarginBottom" type="number" min="0.25" max="2.5" step="0.05"></div>
+        <div class="field-group"><label class="field-label" for="exMarginLeft">Left</label><input id="exMarginLeft" type="number" min="0.25" max="2.5" step="0.05"></div>
+        <div class="field-group"><label class="field-label" for="exMarginRight">Right</label><input id="exMarginRight" type="number" min="0.25" max="2.5" step="0.05"></div>
+      </div>
+      <div class="field-label">Page elements</div>
+      <div class="export-check-grid">
+        <label><input id="exTitlePage" type="checkbox"> Include title page</label>
+        <label><input id="exSceneNums" type="checkbox"> Scene numbers</label>
+        <label><input id="exPageNums" type="checkbox"> Page numbers</label>
+        <label><input id="exRevisionLabel" type="checkbox"> Revision label on pages</label>
+        <label><input id="exRevisionMarks" type="checkbox"> Revision marks (*)</label>
+        <label><input id="exDialogueMore" type="checkbox"> Dialogue continuation (MORE)</label>
+        <label><input id="exCharacterContd" type="checkbox"> Character continuation cues (CONT'D)</label>
+      </div>
+      <div class="field-group"><label class="field-label" for="exCustomRevision">Custom revision label (optional)</label><input id="exCustomRevision" type="text" maxlength="80" placeholder="Leave blank to use the active revision colour"></div>
+      <div class="field-group"><label class="field-label">Typeface</label><input value="Courier Prime" readonly aria-readonly="true"></div>
+    </div>
+    <div class="export-preview-wrap">
+      <div class="tp-preview-label">Live PDF page preview (layout approximation)</div>
+      <div id="exportPreview" class="export-preview" data-paper="a4">
+        <div class="export-preview-head"><span id="exPreviewRev"></span><span id="exPreviewPage">2.</span></div>
+        <div class="export-preview-body"><div id="exPreviewScene" class="export-preview-scene">1. INT. APARTMENT — DAY</div><div class="export-preview-line"></div><div class="export-preview-line short"></div><div class="export-preview-char">ALEX</div><div class="export-preview-dialogue">I thought you said we had more time.</div><div class="export-preview-char">JAMIE (CONT'D)</div><div class="export-preview-dialogue">We do. We just have to use it.</div></div>
+        <div class="export-preview-foot"><span id="exPreviewMarks">*</span><span id="exPreviewPaper">A4 · Courier Prime 12 pt</span></div>
+      </div>
+      <p class="dlg-note" id="exPreviewSummary">A4 · default screenplay margins</p>
+    </div>
+  </div>
+  <div class="dlg-actions">
+    <button type="button" data-act="closeDlg" data-d="exportSettingsDlg">Cancel</button>
+    <button type="button" data-act="saveExportSettings">Save settings</button>
+    <button type="button" class="primary" data-act="saveExportAndPDF">Save &amp; export screenplay PDF</button>
+  </div>
+</dialog>
+
 <dialog id="infoDlg">
   <h3>Script info</h3>
   <p class="dlg-note">Printed on the title page of your PDFs and on call sheets and breakdowns.</p>
@@ -899,7 +966,7 @@ body.kb nav.tabs{display:none}
     <li>Everything auto-saves on this device and the app works with no internet once opened one time.</li>
     <li><b>File ▸ Save project</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes a <b>.scriptcraft</b> project file you can back up, email or open on another device (<b>File ▸ Open project</b>). Use <b>Import screenplay</b> for .fountain, .fdx and .txt scripts.</li>
     <li>ScriptCraft reminds you to save a backup file if it has been a week. <b>File</b> also lets you switch scene numbers and (CONT'D) on or off in the PDF.</li>
-    <li><b>Export PDF</b> is built into the app — no internet needed. Accented letters outside basic Latin (for example ẹ, ọ, ṣ) print without their marks in the PDF; your saved file keeps them.</li>
+    <li><b>Export PDF</b> is built into the app — no internet needed. Fountain and Final Draft XML exports preserve screenplay structure and metadata. PDF uses built-in Courier-compatible fonts; characters outside the supported WinAnsi range are substituted in PDF output, while saved and interchange files retain Unicode text.</li>
   </ul>
   <p style="margin-top:.8rem;color:var(--text-dim)">ScriptCraft — a Light Tale Filmz product.</p>
   <form method="dialog" style="margin-top:.6rem"><button class="primary">Got it</button></form>
@@ -913,12 +980,15 @@ function K(k){return String(k).replace(/^(__proto__|constructor|prototype)$/i,'$
 function hash32(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 function cleanText(s){
   return String(s==null?'':s).replace(/\[note:[^\]]*\]/gi,'')
-    .replace(/\[(?:prop|set|wardrobe|camera|lens|light|gear):\s*([^\]]+?)\s*\]/gi,'$1')
+    .replace(/\[(?:prop|set|wardrobe|camera|lens|light|gear|extras?|sfx|practical|vehicles?|animals?|stunts?|special-equipment|other):\s*([^\]]+?)\s*\]/gi,'$1')
     .replace(/ {2,}/g,' ');
 }
+function interchangeText(s){
+  return String(s==null?'':s).replace(/\[note:[^\]]*\]/gi,'').replace(/\[(?:prop|set|wardrobe|camera|lens|light|gear|extras?|sfx|practical|vehicles?|animals?|stunts?|special-equipment|other):\s*[^\]]*\]/gi,'').replace(/\r\n?/g,'\n');
+}
 function pdfSafe(s){
-  s=String(s==null?'':s).replace(/[\u2018\u2019\u201B]/g,"'").replace(/[\u201C\u201D\u201E]/g,'"')
-    .replace(/\u2013/g,'-').replace(/\u2014/g,'--').replace(/\u2026/g,'...')
+  const special={'\u2018':"'",'\u2019':"'",'\u201B':"'",'\u201C':'"','\u201D':'"','\u201E':'"','\u2013':'-','\u2014':'--','\u2026':'...','\u2022':'*','\u00A9':'(c)','\u00AE':'(R)','\u2122':'(TM)','\u20AC':'EUR'};
+  s=String(s==null?'':s).replace(/[\u2018\u2019\u201B\u201C\u201D\u201E\u2013\u2014\u2026\u2022\u00A9\u00AE\u2122\u20AC]/g,function(c){return special[c]||c;})
     .replace(/\u200B/g,'').replace(/[\u00A0\u2009]/g,' ').replace(/\t/g,'    ').replace(/\r/g,'');
   var out='';
   for(const ch of s){
@@ -952,7 +1022,19 @@ const PAPER={
   letter:{w:612,h:792,cols:60,lines:54,right:540,rnum:548},
   a4:{w:595.28,h:841.89,cols:57,lines:58,right:523.28,rnum:531.28}
 };
-function paperOf(opts){return (opts&&opts.paper==='a4')?PAPER.a4:PAPER.letter;}
+function paperOf(opts){
+  opts=opts||{}; const base=opts.paper==='letter'?PAPER.letter:PAPER.a4;
+  const m=opts.margins&&typeof opts.margins==='object'?opts.margins:{};
+  const inch=function(k,d){const n=Number(m[k]);return Math.max(18,Math.min(180,(Number.isFinite(n)?n:d)*72));};
+  const top=inch('top',1),bottom=inch('bottom',.875),left=inch('left',1.5),rightMargin=inch('right',1);
+  const lineHeight=Math.max(9,Math.min(18,Number(opts.lineHeight)||12));
+  const fontSize=Math.max(9,Math.min(16,Number(opts.fontSize)||12));
+  const charWidth=fontSize*0.6;
+  const cols=Math.max(24,Math.floor((base.w-left-rightMargin)/charWidth));
+  const lines=Math.max(12,Math.floor((base.h-top-9-bottom)/lineHeight)+1);
+  const right=base.w-rightMargin;
+  return Object.assign({},base,{topMargin:top,bottomMargin:bottom,left,rightMargin,right,rnum:right+8,cols,lines,lineHeight,fontSize,charWidth});
+}
 function tx(font,size,x,y,s){return 'BT /'+font+' '+size+' Tf '+x.toFixed(2)+' '+y.toFixed(2)+' Td ('+pdfEsc(s)+') Tj ET';}
 function txtOp(font,size,x,yTop,H,s){return tx(font,size,x,H-yTop-size*0.8,s);}
 function ruleOp(x1,y1,x2,y2,H,g){return 'q '+(g||0.6)+' G 0.5 w '+x1.toFixed(2)+' '+(H-y1).toFixed(2)+' m '+x2.toFixed(2)+' '+(H-y2).toFixed(2)+' l S Q';}
@@ -1007,7 +1089,7 @@ function dualSide(els,side,cols){
 function spUnits(doc,opts){
   opts=opts||{};
   const P=paperOf(opts), cols=P.cols;
-  const sceneNums=opts.sceneNums!==false, contd=opts.contd!==false;
+  const sceneNums=opts.sceneNums!==false, characterContd=opts.characterContd!==undefined?opts.characterContd!==false:opts.contd!==false;
   const src=(doc||[]).map(function(o,i){const c=Object.assign({},o);c.src=i;return c;});
   const items=groupDual(src);
   const units=[]; var prev='', speaker='', lastBase='', sceneNo=0;
@@ -1032,7 +1114,7 @@ function spUnits(doc,opts){
     if(o.t==='parenthetical'&&txt.charAt(0)!=='(') txt='('+txt+')';
     if(o.t==='character'){
       const base=txt.replace(/\(.*?\)/g,'').trim().toUpperCase();
-      if(contd&&base&&base===lastBase&&!/CONT/i.test(txt)) txt+=" (CONT'D)";
+      if(characterContd&&base&&base===lastBase&&!/CONT/i.test(txt)) txt+=" (CONT'D)";
       lastBase=base; speaker=pdfSafe(txt.toUpperCase());
     } else if(o.t!=='parenthetical'&&o.t!=='dialogue'){
       speaker='';
@@ -1046,7 +1128,7 @@ function spUnits(doc,opts){
       else if(cfg.align==='center') ind=Math.max(0,Math.floor((cols-s.length)/2));
       return {s:s,ind:ind,bold:!!cfg.bold,src:o.src,first:k===0,rv:!!o.rv};
     });
-    if(o.t==='scene-heading'){ sceneNo++; if(sceneNums&&lines.length) lines[0].num=sceneNo; }
+    if(o.t==='scene-heading'){ sceneNo++; if(sceneNums&&lines.length) lines[0].num=o.n||sceneNo; }
     var before=cfg.before;
     if(o.t==='dialogue'&&prev!=='character'&&prev!=='parenthetical') before=1;
     units.push({t:o.t,lines:lines,before:before,keep:!!cfg.keep,speaker:o.t==='dialogue'?speaker:'',src:o.src});
@@ -1057,7 +1139,8 @@ function spUnits(doc,opts){
 function paginate(units,max,opts){
   opts=opts||{};
   max=Math.max(1,Math.floor(Number(max)||1));
-  const contd=opts.contd!==false;
+  const dialogueContd=opts.dialogueContd!==undefined?opts.dialogueContd!==false:opts.contd!==false;
+  const characterContd=opts.characterContd!==undefined?opts.characterContd!==false:opts.contd!==false;
   const pages=[[]];
   const cur=function(){return pages[pages.length-1];};
   const newPage=function(){if(cur().length) pages.push([]);};
@@ -1094,10 +1177,10 @@ function paginate(units,max,opts){
       if(rem<2){if(cur().length){newPage();first=false;continue;}cur().push(lines.shift());first=false;continue;}
       var take=Math.min(rem,lines.length-2);
       var more=false;
-      if(u.t==='dialogue'&&contd&&u.speaker){
-        // Reserve one line for (MORE); the next page receives the continued cue.
-        var dialogueTake=Math.min(rem-1,lines.length-2);
-        if(dialogueTake>=2){take=dialogueTake;more=true;}
+      if(u.t==='dialogue'&&u.speaker){
+        // Reserve a line for (MORE) only when that indicator is enabled.
+        var dialogueTake=Math.min(rem-(dialogueContd?1:0),lines.length-2);
+        if(dialogueTake>=2){take=dialogueTake;more=dialogueContd;}
       }
       if(take<2){if(cur().length){newPage();first=false;continue;}cur().push(lines.shift());first=false;continue;}
       for(var q=0;q<b;q++) cur().push(null);
@@ -1105,7 +1188,7 @@ function paginate(units,max,opts){
       if(more) cur().push({s:'(MORE)',ind:22,bold:false,continuation:true});
       lines=lines.slice(take);
       newPage();
-      if(more) cur().push({s:u.speaker.replace(/\s*\(CONT'D\)\s*$/i,'')+" (CONT'D)",ind:22,bold:false,continuation:true});
+      if(u.t==='dialogue'&&characterContd&&u.speaker) cur().push({s:u.speaker.replace(/\s*\(CONT'D\)\s*$/i,'')+" (CONT'D)",ind:22,bold:false,continuation:true});
       first=false;
     }
   }
@@ -1122,23 +1205,23 @@ function pageMap(doc,opts){
   });
   return {count:pages.length,breaks:breaks};
 }
-function spPageContent(lines,pageNo,revLabel,P){
-  P=P||PAPER.letter;
-  const out=[], y0=P.h-81;
+function spPageContent(lines,pageNo,revLabel,P,opts){
+  P=P||PAPER.letter; opts=opts||{};
+  const out=[], y0=P.h-(P.topMargin||81)-9, lh=P.lineHeight||12, fs=P.fontSize||12, cw=P.charWidth||7.2;
   lines.forEach(function(l,i){
     if(!l) return;
-    const y=y0-i*12;
-    if(l.s) out.push(tx(l.bold?'F2':'F1',12,108+l.ind*7.2,y,l.s));
-    if(l.also&&l.also.s) out.push(tx(l.also.bold?'F2':'F1',12,108+l.also.ind*7.2,y,l.also.s));
-    if(l.num){
+    const y=y0-i*lh;
+    if(l.s) out.push(tx(l.bold?'F2':'F1',fs,(P.left||108)+l.ind*cw,y,l.s));
+    if(l.also&&l.also.s) out.push(tx(l.also.bold?'F2':'F1',fs,(P.left||108)+l.also.ind*cw,y,l.also.s));
+    if(l.num&&opts.sceneNums!==false){
       const ns=String(l.num);
-      out.push(tx('F1',12,100-ns.length*7.2,y,ns));
-      out.push(tx('F1',12,P.rnum,y,ns));
+      out.push(tx('F1',fs,(P.left||108)-8-ns.length*cw,y,ns));
+      out.push(tx('F1',fs,P.rnum,y,ns));
     }
-    if(l.rv&&(l.s||(l.also&&l.also.s))) out.push(tx('F1',12,P.rnum+14,y,'*'));
+    if(opts.revisionMarks!==false&&l.rv&&(l.s||(l.also&&l.also.s))) out.push(tx('F1',fs,P.rnum+14,y,'*'));
   });
-  if(revLabel){ const rl=pdfSafe(revLabel); out.push(tx('F1',9,P.right-rl.length*5.4,P.h-32,rl)); }
-  if(pageNo>1){ const t=pageNo+'.'; out.push(tx('F1',12,P.right-t.length*7.2,P.h-48,t)); }
+  if(opts.showRevisionLabel!==false&&revLabel){ const rl=pdfSafe(revLabel); out.push(tx('F1',9,P.right-rl.length*5.4,P.h-32,rl)); }
+  if(opts.pageNumbers!==false&&pageNo>1){ const t=pageNo+'.'; out.push(tx('F1',12,P.right-t.length*7.2,P.h-48,t)); }
   return out.join('\n');
 }
 function titlePageContent(title,author,revLabel,P,tp){
@@ -1203,7 +1286,7 @@ function layoutScreenplay(doc,title,author,opts){
   const pages=paginate(spUnits(doc,opts),P.lines,opts);
   const out=[];
   if(opts.includeTitlePage!==false) out.push(titlePageContent(title,author,rl,P,opts.titlePage));
-  pages.forEach(function(p,i){out.push(spPageContent(p,i+1,rl,P));});
+  pages.forEach(function(p,i){out.push(spPageContent(p,i+1,rl,P,opts));});
   out.paper=P;
   return out;
 }
@@ -1392,7 +1475,7 @@ function buildPDF(contents,title){
   for(var id2=1;id2<=infoId;id2++) out+=String(offsets[id2]).padStart(10,'0')+' 00000 n \n';
   out+='trailer\n<< /Size '+(infoId+1)+' /Root 1 0 R /Info '+infoId+' 0 R >>\nstartxref\n'+xr+'\n%%EOF';
   const bytes=new Uint8Array(out.length);
-  for(var b=0;b<out.length;b++) bytes[b]=out.charCodeAt(b)&255;
+  for(var b=0;b<out.length;b++){const code=out.charCodeAt(b);bytes[b]=(code>=0&&code<=255)?code:63;}
   return bytes;
 }
 
@@ -1400,7 +1483,7 @@ function buildPDF(contents,title){
 function parseFountain(text){
   const lines=String(text).replace(/\r\n?/g,'\n').split('\n');
   const doc=[], meta={}; var i=0;
-  const KEYS=['title','credit','author','authors','source','draft date','date','contact','copyright','notes'];
+  const KEYS=['title','credit','author','authors','source','draft date','date','contact','copyright','notes','company','revision','based on','subtitle'];
   if(/^[A-Za-z ]{2,20}:/.test(lines[0]||'')){
     var j=0, ok=true; const tmp={};
     while(j<lines.length&&lines[j].trim()!==''){
@@ -1415,7 +1498,8 @@ function parseFountain(text){
   function classify(block){
     const first=block[0].trim();
     if(/^(\.(?!\.)|(INT|EXT|EST|INT\.?\/EXT|EXT\.?\/INT|I\/E)[\. ])/i.test(first)){
-      doc.push({t:'scene-heading',x:fixNotes(first.replace(/^\./,'')).toUpperCase()});
+      const raw=fixNotes(first.replace(/^\./,'')); const sn=/\s+#([^#]+)#\s*$/.exec(raw);
+      const scene={t:'scene-heading',x:(sn?raw.slice(0,sn.index):raw).trim().toUpperCase()};if(sn)scene.n=sn[1].trim();doc.push(scene);
       if(block.length>1) doc.push({t:'action',x:fixNotes(block.slice(1).map(function(s){return s.trim();}).join('\n'))});
       return;
     }
@@ -1439,56 +1523,79 @@ function parseFountain(text){
   flushBlock();
   return {doc:doc,meta:meta};
 }
-function toFountain(doc,title,author){
-  const fx=function(s){return String(s==null?'':s).replace(/\[note:\s*([^\]]*)\]/gi,'[[$1]]').replace(/\[(?:prop|set|wardrobe|camera|lens|light|gear):\s*([^\]]+?)\s*\]/gi,'$1');};
-  var out='Title: '+(title||'Untitled')+'\n'+(author?'Author: '+author+'\n':'')+'\n';
+function toFountain(doc,title,author,meta,opts){
+  meta=meta&&typeof meta==='object'?meta:{}; opts=opts||{};
+  const fx=function(s){return interchangeText(s);};
+  const tp=state&&state.titlePage?state.titlePage:{};
+  const fields=[['Title',title||tp.title||'Untitled'],['Subtitle',meta.subtitle||tp.subtitle||''],['Credit',meta.credit||''],['Author',author||tp.writtenBy||''],['Authors',meta.authors||tp.additionalWriters||''],['Source',meta.source||tp.basedOn||''],['Draft date',meta['draft date']||tp.date||''],['Contact',meta.contact||tp.contact||''],['Copyright',meta.copyright||tp.copyright||''],['Company',meta.company||tp.company||''],['Revision',meta.revision||tp.draftLabel||'']];
+  var out=''; fields.forEach(function(pair){if(String(pair[1]||'').trim())out+=pair[0]+': '+fx(pair[1]).replace(/\n/g,' ')+'\n';}); out+='\n';
+  var sceneNo=0;
   (doc||[]).forEach(function(o){
     const x=fx(o.x).trim(); if(!x) return;
     if(o.t==='parenthetical'&&/^\(\s*\)$/.test(x)) return;
-    if(o.t==='scene-heading'){ const u=x.toUpperCase(); out+='\n'+(/^(INT|EXT|EST|I\/E)/.test(u)?'':'.')+u+'\n\n'; }
+    if(o.t==='scene-heading'){
+      sceneNo++; const u=x.toUpperCase(), number=(o.n||((opts.sceneNums!==false)?sceneNo:''));
+      out+='\n'+(/^(INT|EXT|EST|I\/E)/.test(u)?'':'.')+u+(number?' #'+number+'#':'')+'\n\n';
+    }
     else if(o.t==='character') out+='\n'+x.toUpperCase()+(o.d?' ^':'')+'\n';
     else if(o.t==='parenthetical') out+='('+x.replace(/^\(/,'').replace(/\)$/,'')+')\n';
     else if(o.t==='dialogue') out+=x+'\n\n';
-    else if(o.t==='transition') out+='> '+x.toUpperCase()+'\n\n';
+    else if(o.t==='transition') out+='\n> '+x.toUpperCase()+'\n\n';
     else if(o.t==='act') out+='\n# '+x+'\n\n';
-    else { const first=x.split('\n')[0]; out+=((first===first.toUpperCase()&&/[A-Z]/.test(first)&&x.indexOf('\n')>=0)?'!':'')+x+'\n\n'; }
+    else out+=((x.split('\n')[0]===x.split('\n')[0].toUpperCase()&&/[A-Z]/.test(x.split('\n')[0])&&x.indexOf('\n')>=0)?'!':'')+x+'\n\n';
   });
-  return out;
+  return out.replace(/\n{4,}/g,'\n\n\n');
 }
 
 /* ---------- Final Draft (.fdx) ---------- */
 const FDX_TYPES={'scene-heading':'Scene Heading','action':'Action','character':'Character','parenthetical':'Parenthetical','dialogue':'Dialogue','transition':'Transition','act':'New Act'};
-function xmlEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function xmlEsc(s){
+  return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
 function xmlDecode(s){
   const cp=function(n){try{return String.fromCodePoint(n);}catch(e){return '?';}};
   return String(s).replace(/&#x([0-9a-fA-F]+);/g,function(_,h){return cp(parseInt(h,16));}).replace(/&#(\d+);/g,function(_,d){return cp(parseInt(d,10));})
     .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
 }
-function toFdx(doc,title,author){
+function toFdx(doc,title,author,meta,opts){
+  meta=meta&&typeof meta==='object'?meta:{};opts=opts||{};
+  const tp=state&&state.titlePage?state.titlePage:{};
   const para=function(o){
-    var x=cleanText(o.x).trim(); if(!x) return '';
+    var x=interchangeText(o.x).trim(); if(!x) return '';
     if(o.t==='parenthetical'&&/^\(\s*\)$/.test(x)) return '';
     if(o.t==='parenthetical'&&x.charAt(0)!=='(') x='('+x+')';
     if(o.t==='scene-heading'||o.t==='character'||o.t==='transition') x=x.toUpperCase();
-    return '<Paragraph Type="'+(FDX_TYPES[o.t]||'Action')+'"><Text>'+xmlEsc(x)+'</Text></Paragraph>\n';
+    const type=FDX_TYPES[o.t]||'Action'; let attrs=' Type="'+type+'"';
+    if(o.t==='scene-heading'){
+      sceneCounter++; const n=o.n||(opts.sceneNums!==false?String(sceneCounter):'');
+      if(n)attrs+=' Number="'+xmlEsc(n)+'"';
+    }
+    if(o.rv&&opts.revisionMarks!==false)attrs+=' Revised="Yes"';
+    return '<Paragraph'+attrs+'><Text>'+xmlEsc(x)+'</Text></Paragraph>\n';
   };
-  var out='<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<FinalDraft DocumentType="Script" Template="No" Version="3">\n<Content>\n';
+  var sceneCounter=0;
+  const metaPack={title:title||tp.title||'Untitled',titlePage:{subtitle:tp.subtitle||'',writtenBy:author||tp.writtenBy||'',additionalWriters:tp.additionalWriters||'',basedOn:tp.basedOn||'',draftLabel:tp.draftLabel||'',date:tp.date||'',copyright:tp.copyright||'',contact:tp.contact||'',company:tp.company||''}};
+  var out='<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<!--SC_META:'+encodeURIComponent(JSON.stringify(metaPack))+'-->\n<FinalDraft DocumentType="Script" Template="No" Version="3">\n<Content>\n';
   groupDual((doc||[]).map(function(o,i){const c=Object.assign({},o);c.src=i;return c;})).forEach(function(o){
     if(o.t==='dual'){ out+='<Paragraph><DualDialogue>\n'+o.l.map(para).join('')+o.r.map(para).join('')+'</DualDialogue></Paragraph>\n'; }
     else out+=para(o);
   });
-  out+='</Content>\n<TitlePage>\n<Content>\n<Paragraph Alignment="Center"><Text>'+xmlEsc(String(title||'Untitled').toUpperCase())+'</Text></Paragraph>\n';
-  if(author) out+='<Paragraph Alignment="Center"><Text>Written by</Text></Paragraph>\n<Paragraph Alignment="Center"><Text>'+xmlEsc(author)+'</Text></Paragraph>\n';
+  out+='</Content>\n<TitlePage>\n<Content>\n';
+  const tpFields=[['Title',title||tp.title||'Untitled'],['Subtitle',tp.subtitle],['Credit','Written by'],['Author',author||tp.writtenBy],['Additional Writers',tp.additionalWriters],['Source',tp.basedOn],['Draft',tp.draftLabel],['Date',tp.date],['Copyright',tp.copyright],['Contact',tp.contact],['Company',tp.company]];
+  tpFields.forEach(function(pair){if(String(pair[1]||'').trim())out+='<Paragraph><Text>'+xmlEsc(pair[1])+'</Text></Paragraph>\n';});
   out+='</Content>\n</TitlePage>\n</FinalDraft>\n';
   return out;
 }
 function parseFdx(xml){
-  xml=String(xml);
-  var title='';
+  xml=String(xml); var title='',meta={};
+  const sm=/<!--SC_META:([\s\S]*?)-->/.exec(xml);if(sm){try{const pack=JSON.parse(decodeURIComponent(sm[1]));if(pack&&pack.titlePage)meta=Object.assign({},pack.titlePage,{author:pack.titlePage.writtenBy||''});if(pack&&pack.title)title=String(pack.title);}catch(e){}}
   const tp=/<TitlePage\b[\s\S]*?<\/TitlePage>/i.exec(xml);
   if(tp){
-    const tt=/<Text\b[^>]*>([\s\S]*?)<\/Text>/i.exec(tp[0]);
-    if(tt) title=xmlDecode(tt[1]).trim();
+    const texts=[], reText=/<Text\b[^>]*>([\s\S]*?)<\/Text>/gi; let tm;
+    while((tm=reText.exec(tp[0])))texts.push(xmlDecode(tm[1]).trim());
+    if(texts.length&&!title)title=texts[0];
+    const creditAt=texts.findIndex(function(v){return /^written by$/i.test(v);});if(!meta.author){if(creditAt>=0&&texts[creditAt+1])meta.author=texts[creditAt+1];else if(texts.length>1)meta.author=texts[1];}
     xml=xml.replace(tp[0],'');
   }
   const MAP={'scene heading':'scene-heading','action':'action','character':'character','parenthetical':'parenthetical','dialogue':'dialogue','transition':'transition','new act':'act','end of act':'act','general':'action','shot':'action','cast list':'action'};
@@ -1499,24 +1606,23 @@ function parseFdx(xml){
     const tok=m[0];
     if(tok.indexOf('<Paragraph')===0){
       if(m[2]==='/') continue;
-      const tm=/Type="([^"]*)"/.exec(m[1]);
-      stack.push({type:tm?tm[1]:'',text:''});
+      const tm=/\bType=["']([^"']*)["']/i.exec(m[1]), nm=/\bNumber=["']([^"']*)["']/i.exec(m[1]), rm=/\bRevised=["']([^"']*)["']/i.exec(m[1]);
+      stack.push({type:tm?tm[1]:'',number:nm?xmlDecode(nm[1]):'',revised:!!(rm&&/yes|true|1/i.test(rm[1])),text:''});
     } else if(tok==='</Paragraph>'){
       const p=stack.pop();
       if(p&&p.type){
         const t=MAP[p.type.toLowerCase()]||'action', x=p.text.replace(/\r/g,'');
         if(x.trim()){
-          const o={t:t,x:x};
-          if(inDual&&t==='character'){ dualChars++; if(dualChars===2) o.d=true; }
+          const o={t:t,x:x}; if(t==='scene-heading'&&p.number)o.n=p.number; if(p.revised)o.rv=true;
+          if(inDual&&t==='character'){dualChars++;if(dualChars===2)o.d=true;}
           doc.push(o);
         }
       }
-    } else if(tok.indexOf('<Text')===0){
-      if(stack.length&&m[3]!==undefined) stack[stack.length-1].text+=xmlDecode(m[3]);
-    } else if(tok.indexOf('<DualDialogue')===0){ inDual=true; dualChars=0; }
-    else if(tok.indexOf('</DualDialogue')===0){ inDual=false; }
+    } else if(tok.indexOf('<Text')===0){if(stack.length&&m[3]!==undefined)stack[stack.length-1].text+=xmlDecode(m[3]);}
+    else if(tok.indexOf('<DualDialogue')===0){inDual=true;dualChars=0;}
+    else if(tok.indexOf('</DualDialogue')===0){inDual=false;}
   }
-  return {doc:doc,title:title};
+  return {doc:doc,title:title,meta:meta};
 }
 
 /* ---------- find & replace ---------- */
@@ -2018,12 +2124,13 @@ function defaultState(sample){
           schedule:{},storyboard:{},characters:{},locations:{},propsMeta:{},assets:[],checks:{},synopsis:{},av:{segments:[]},
           breakdownMeta:{},productionItems:[],productionTasks:{},scenePlanning:{},
           titlePage:{title:'',subtitle:'',writtenBy:'',additionalWriters:'',basedOn:'',draftLabel:'',date:'',copyright:'',contact:'',company:'',layout:'standard'},
-          exportSettings:{paper:'a4',includeTitlePage:true,sceneNums:true,revisionMarks:true,pageNumbers:true,contd:true},
+          exportSettings:{paper:'a4',margins:{top:1,bottom:.875,left:1.5,right:1},fontSize:12,lineHeight:12,includeTitlePage:true,sceneNums:true,revisionMarks:true,showRevisionLabel:true,pageNumbers:true,dialogueContd:true,characterContd:true,revisionLabel:''},
+          productionSettings:{paper:'a4'},
           documentSettings:{fontFamily:'Courier Prime',fontSize:12,lineHeight:12},lastBackup:'',
           ui:{tipSeen:false,snooze:0,sceneNums:true,contd:true,themeSet:false,paper:'a4',pageBreaks:true,enterCycle:true}};
 }
 function carryUi(st){
-  st.theme=state.theme; st.ui.themeSet=state.ui.themeSet; st.ui.paper=state.ui.paper; st.ui.pageBreaks=state.ui.pageBreaks;
+  st.theme=state.theme; st.ui.themeSet=state.ui.themeSet; st.ui.paper=state.ui.paper; st.productionSettings.paper=(state.productionSettings&&state.productionSettings.paper)||state.ui.paper; st.ui.pageBreaks=state.ui.pageBreaks;
   st.ui.sceneNums=state.ui.sceneNums; st.ui.contd=state.ui.contd; st.ui.enterCycle=state.ui.enterCycle; st.ui.tipSeen=true; return st;
 }
 function cleanAsset(a){
@@ -2061,10 +2168,20 @@ function mergeState(s){
   });
   b.titlePage.layout=['standard','minimal','production'].indexOf(tp.layout)>=0?tp.layout:'standard';
   const es=s.exportSettings&&typeof s.exportSettings==='object'?s.exportSettings:{};
+  const em=es.margins&&typeof es.margins==='object'?es.margins:{};
+  const margin=function(k,d){const n=Number(em[k]);return Math.max(.25,Math.min(2.5,Number.isFinite(n)?n:d));};
+  const legacyContd=es.contd!==undefined?es.contd!==false:!(s.ui&&s.ui.contd===false);
   b.exportSettings={paper:es.paper==='letter'?'letter':(es.paper==='a4'?'a4':(s.ui&&s.ui.paper==='letter'?'letter':'a4')),
+    margins:{top:margin('top',1),bottom:margin('bottom',.875),left:margin('left',1.5),right:margin('right',1)},
+    fontSize:[11,12,13].indexOf(Number(es.fontSize))>=0?Number(es.fontSize):12,
+    lineHeight:[11,12,13,14].indexOf(Number(es.lineHeight))>=0?Number(es.lineHeight):12,
     includeTitlePage:es.includeTitlePage!==false,sceneNums:es.sceneNums!==undefined?es.sceneNums!==false:!(s.ui&&s.ui.sceneNums===false),
-    revisionMarks:es.revisionMarks!==false,pageNumbers:es.pageNumbers!==false,
-    contd:es.contd!==undefined?es.contd!==false:!(s.ui&&s.ui.contd===false)};
+    revisionMarks:es.revisionMarks!==false,showRevisionLabel:es.showRevisionLabel!==false,pageNumbers:es.pageNumbers!==false,
+    dialogueContd:es.dialogueContd!==undefined?es.dialogueContd!==false:legacyContd,
+    characterContd:es.characterContd!==undefined?es.characterContd!==false:legacyContd,
+    revisionLabel:String(es.revisionLabel||'').slice(0,80)};
+  const ps=s.productionSettings&&typeof s.productionSettings==='object'?s.productionSettings:{};
+  b.productionSettings={paper:ps.paper==='letter'?'letter':(ps.paper==='a4'?'a4':(s.ui&&s.ui.paper==='letter'?'letter':'a4'))};
   const ds=s.documentSettings&&typeof s.documentSettings==='object'?s.documentSettings:{};
   b.documentSettings={fontFamily:'Courier Prime',fontSize:12,lineHeight:12};
   if(s.ui&&typeof s.ui==='object'){
@@ -2121,17 +2238,20 @@ function serializeDoc(withRev){
   return Array.prototype.map.call(editor.querySelectorAll('.element'),function(el){
     const t=el.getAttribute('data-type')||'action', x=elText(el), o={t:t,x:x,i:el.getAttribute('data-id')||''};
     if(el.getAttribute('data-dual')==='1'&&t==='character') o.d=true;
+    if(el.getAttribute('data-revised')==='1') o.rv=true;
+    if(t==='scene-heading'&&el.getAttribute('data-scene-number')) o.n=el.getAttribute('data-scene-number');
     if(base&&x.trim()!==''&&base[o.i]!==hash32(t+'\u0001'+x)) o.rv=true;
     return o;
   });
 }
 
 function newId(){return 'e'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);}
-function mkEl(t,x,id,dual){
+function mkEl(t,x,id,dual,revised){
   if(TYPES.indexOf(t)<0) t='action';
   const d=document.createElement('div'); d.className='element '+t; d.setAttribute('data-type',t);
   d.setAttribute('data-id',(typeof id==='string'&&/^[A-Za-z0-9]{3,24}$/.test(id))?id:newId());
   if(dual&&t==='character') d.setAttribute('data-dual','1');
+  if(revised) d.setAttribute('data-revised','1');
   x=String(x==null?'':x).slice(0,20000);
   if(x) d.textContent=x; else d.innerHTML='<br>';
   return d;
@@ -2142,6 +2262,8 @@ function cleanDoc(arr){
     const r={t:TYPES.indexOf(o.t)>=0?o.t:'action',x:String(o.x==null?'':o.x)};
     if(typeof o.i==='string'&&/^[A-Za-z0-9]{3,24}$/.test(o.i)) r.i=o.i;
     if(o.d===true) r.d=true;
+    if(o.rv===true) r.rv=true;
+    if(r.t==='scene-heading'&&(typeof o.n==='string'||typeof o.n==='number')) r.n=String(o.n).slice(0,24);
     return r;
   });
 }
@@ -2153,7 +2275,7 @@ function docFromHTML(html){
 function loadDoc(arr){
   editor.innerHTML='';
   const list=cleanDoc(arr); if(!list.length) list.push({t:'scene-heading',x:''});
-  list.forEach(function(o){editor.appendChild(mkEl(o.t,o.x,o.i,o.d));});
+  list.forEach(function(o){const el=mkEl(o.t,o.x,o.i,o.d,o.rv);if(o.t==='scene-heading'&&o.n)el.setAttribute('data-scene-number',String(o.n));editor.appendChild(el);});
 }
 
 /* ================= analysis ================= */
@@ -2806,7 +2928,7 @@ function stampFormat(){
     const t=el.getAttribute('data-type');
     if(t==='scene-heading'&&elText(el).trim()){
       n++;
-      if(show) el.setAttribute('data-num',String(n)); else el.removeAttribute('data-num');
+      if(show) el.setAttribute('data-num',el.getAttribute('data-scene-number')||String(n)); else el.removeAttribute('data-num');
     } else el.removeAttribute('data-num');
     el.classList.toggle('fade-in', t==='transition' && /^FADE IN:?$/i.test(elText(el).trim()));
   });
@@ -3072,12 +3194,60 @@ function renderGear(){
 
 /* ================= exports & files ================= */
 
+function productionPaper(){return state.productionSettings&&state.productionSettings.paper==='letter'?'letter':'a4';}
 function pdfOpts(){
   const es=state.exportSettings||{};
-  return {paper:es.paper||state.ui.paper,sceneNums:es.sceneNums!==false&&state.ui.sceneNums!==false,
-    contd:es.contd!==false&&state.ui.contd!==false,revLabel:revLabelText(),
-    includeTitlePage:es.includeTitlePage!==false,titlePage:state.titlePage||{}};
+  const revision=String(es.revisionLabel||'').trim()||revLabelText();
+  return {paper:es.paper||'a4',margins:es.margins||{},fontSize:es.fontSize||12,lineHeight:es.lineHeight||12,
+    sceneNums:es.sceneNums!==false,dialogueContd:es.dialogueContd!==false,characterContd:es.characterContd!==false,
+    revisionMarks:es.revisionMarks!==false,showRevisionLabel:es.showRevisionLabel!==false,pageNumbers:es.pageNumbers!==false,
+    revLabel:es.showRevisionLabel===false?'':revision,includeTitlePage:es.includeTitlePage!==false,titlePage:state.titlePage||{}};
 }
+function exportSettingsValues(){
+  const num=function(id,fallback){const v=Number($(id).value);return Number.isFinite(v)?Math.max(.25,Math.min(2.5,v)):fallback;};
+  return {paper:$('exPaper').value==='letter'?'letter':'a4',margins:{top:num('exMarginTop',1),bottom:num('exMarginBottom',.875),left:num('exMarginLeft',1.5),right:num('exMarginRight',1)},
+    fontSize:Number($('exFontSize').value)||12,lineHeight:Number($('exLineHeight').value)||12,
+    includeTitlePage:$('exTitlePage').checked,sceneNums:$('exSceneNums').checked,pageNumbers:$('exPageNums').checked,
+    showRevisionLabel:$('exRevisionLabel').checked,revisionMarks:$('exRevisionMarks').checked,
+    dialogueContd:$('exDialogueMore').checked,characterContd:$('exCharacterContd').checked,
+    revisionLabel:$('exCustomRevision').value.trim().slice(0,80)};
+}
+function renderExportPreview(){
+  const v=exportSettingsValues(), preview=$('exportPreview');
+  preview.dataset.paper=v.paper;
+  $('exPreviewPage').style.display=v.pageNumbers?'':'none';
+  $('exPreviewRev').textContent=v.showRevisionLabel?(v.revisionLabel||revLabelText()):'';
+  $('exPreviewScene').style.display=v.sceneNums?'':'none';
+  document.querySelectorAll('.export-preview-char').forEach(function(el){if(el.textContent.indexOf("CONT'D")>=0)el.style.display=v.characterContd?'':'none';});
+  $('exPreviewMarks').style.display=v.revisionMarks?'':'none';
+  $('exPreviewPaper').textContent=(v.paper==='letter'?'US Letter':'A4')+' · Courier Prime '+v.fontSize+' pt';
+  $('exPreviewSummary').textContent=(v.paper==='letter'?'US Letter':'A4')+' · margins T '+v.margins.top+' / R '+v.margins.right+' / B '+v.margins.bottom+' / L '+v.margins.left+' in · '+v.lineHeight+' pt line spacing';
+  const m=v.margins; preview.querySelector('.export-preview-body').style.inset=(Math.max(7,m.top*7.5))+'% '+(m.right*8)+'% '+(m.bottom*7)+'% '+(m.left*8)+'%';
+}
+function openExportSettings(){
+  const es=state.exportSettings||{}; const m=es.margins||{};
+  $('exPaper').value=es.paper||'a4'; $('exFontSize').value=String(es.fontSize||12); $('exLineHeight').value=String(es.lineHeight||12);
+  $('exMarginTop').value=m.top==null?1:m.top; $('exMarginBottom').value=m.bottom == null ? 0.875 : m.bottom;
+  $('exMarginLeft').value=m.left==null?1.5:m.left; $('exMarginRight').value=m.right==null?1:m.right;
+  $('exTitlePage').checked=es.includeTitlePage!==false; $('exSceneNums').checked=es.sceneNums!==false;
+  $('exPageNums').checked=es.pageNumbers!==false; $('exRevisionLabel').checked=es.showRevisionLabel!==false;
+  $('exRevisionMarks').checked=es.revisionMarks!==false; $('exDialogueMore').checked=es.dialogueContd!==false;
+  $('exCharacterContd').checked=es.characterContd!==false; $('exCustomRevision').value=es.revisionLabel||'';
+  renderExportPreview(); $('exportSettingsDlg').showModal();
+}
+function saveExportSettings(exportNow){
+  state.exportSettings=exportSettingsValues();
+  // Keep the legacy editor paper and toggles synchronized for existing UI affordances.
+  state.ui.paper=state.exportSettings.paper; state.ui.sceneNums=state.exportSettings.sceneNums;
+  state.ui.contd=state.exportSettings.characterContd&&state.exportSettings.dialogueContd;
+  $('exportSettingsDlg').close(); updateMenuInfo(); stampFormat(); doPageBreaks(); scheduleSave();
+  toast('Screenplay export settings saved with this project');
+  if(exportNow) exportPDF('screenplay',true);
+}
+['exPaper','exFontSize','exLineHeight','exMarginTop','exMarginBottom','exMarginLeft','exMarginRight','exTitlePage','exSceneNums','exPageNums','exRevisionLabel','exRevisionMarks','exDialogueMore','exCharacterContd','exCustomRevision'].forEach(function(id){
+  const el=$(id); if(el) el.addEventListener('input',renderExportPreview);
+});
+
 function titlePageValuesFromForm(){
   return {title:$('tpTitle').value.trim().slice(0,120),subtitle:$('tpSubtitle').value.trim().slice(0,160),
     writtenBy:$('tpWriter').value.trim().slice(0,120),additionalWriters:$('tpAdditional').value.trim().slice(0,240),
@@ -3163,14 +3333,20 @@ function renderPrintTitlePage(){
 document.querySelectorAll('#titlePageDlg input').forEach(function(el){el.addEventListener('input',refreshTitlePagePreview);});
 window.addEventListener('beforeprint',function(){
   renderPrintTitlePage();
-  const host=$('printTitlePage');
-  host.hidden=!(state.mode==='screenplay'&&currentTab==='write'&&state.exportSettings.includeTitlePage!==false);
+  const host=$('printTitlePage'), es=state.exportSettings||{}, m=es.margins||{};
+  host.hidden=!(state.mode==='screenplay'&&currentTab==='write'&&es.includeTitlePage!==false);
+  let pageStyle=$('scriptCraftPrintPageStyle'); if(!pageStyle){pageStyle=document.createElement('style');pageStyle.id='scriptCraftPrintPageStyle';document.head.appendChild(pageStyle);}
+  const margins=(m.top==null?1:m.top)+'in '+(m.right==null?1:m.right)+'in '+(m.bottom==null?0.875:m.bottom)+'in '+(m.left==null?1.5:m.left)+'in';
+  const pageSize=es.paper==='letter'?'letter':'A4';
+  const pageCounter=(es.pageNumbers===false)?'none':'counter(page) "."';
+  pageStyle.textContent='@media print{@page{size:'+pageSize+';margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}}@page a4sheet{size:A4;margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}}@page:first{@top-right{content:none}}}';
 });
 window.addEventListener('afterprint',function(){$('printTitlePage').hidden=true;});
-function exportPDF(which){
+function exportPDF(which,configured){
   const mode=which||state.mode;
+  if(mode==='screenplay'&&!configured){openExportSettings();return;}
   try{
-    const title=displayTitle(scriptTitle.value||'Untitled'), o=pdfOpts();
+    const title=displayTitle(scriptTitle.value||'Untitled'), o=mode==='av'?{paper:productionPaper()}:pdfOpts();
     const contents=mode==='av'?layoutAV(state.av.segments,title,state.author,o):layoutScreenplay(serializeDoc(true),title,state.author,o);
     download(new Blob([buildPDF(contents,title)],{type:'application/pdf'}),safeName(title)+(mode==='av'?' - AV':'')+'.pdf');
     toast('PDF saved to your device');
@@ -3178,7 +3354,7 @@ function exportPDF(which){
 }
 function exportFountain(){
   if(state.mode==='av'){toast('Fountain export is for screenplay mode. Switch to Screenplay or export the A/V project as PDF.');return;}
-  download(new Blob([toFountain(serializeDoc(),scriptTitle.value,state.author)],{type:'text/plain;charset=utf-8'}),safeName(scriptTitle.value)+'.fountain');
+  download(new Blob([toFountain(serializeDoc(true),scriptTitle.value,state.author,state.titlePage||{},pdfOpts())],{type:'text/plain;charset=utf-8'}),safeName(scriptTitle.value)+'.fountain');
 }
 
 var fileHandle=null;
@@ -3250,8 +3426,11 @@ async function openProjectText(text,name){
   if(!confirm('Import "'+name+'" as a screenplay? This replaces the project on screen.')) return;
   const st=carryUi(defaultState(false)); st.mode='screenplay';
   var title='';
-  if(looksFdx) title=res.title||'';
+  if(looksFdx){ title=res.title||''; if(res.meta&&res.meta.author)st.author=String(res.meta.author).slice(0,80); }
   else{ title=res.meta.title||''; if(res.meta.author||res.meta.authors) st.author=String(res.meta.author||res.meta.authors).slice(0,80); }
+  if(res.meta&&typeof res.meta==='object'){
+    st.titlePage=Object.assign({},st.titlePage,{title:String(title||'').slice(0,120),writtenBy:String(res.meta.author||res.meta.authors||res.meta.writer||'').slice(0,120),subtitle:String(res.meta.subtitle||'').slice(0,160),additionalWriters:String(res.meta.authors||'').slice(0,240),basedOn:String(res.meta.source||res.meta['based on']||'').slice(0,240),date:String(res.meta['draft date']||res.meta.date||'').slice(0,80),contact:String(res.meta.contact||'').slice(0,240),copyright:String(res.meta.copyright||'').slice(0,160),company:String(res.meta.company||'').slice(0,120),draftLabel:String(res.meta.draftLabel||res.meta.revision||res.meta.draft||'').slice(0,100)});
+  }
   state=st; loadDoc(res.doc); scriptTitle.value=(title||name.replace(/\.[^.]+$/,'')).slice(0,120);
   fileHandle=null; activeKey=null; currentProjectId=uid(); storageSet('scriptcraft:active-project-id',currentProjectId); refreshAll(); scheduleSave(); hideHomeScreen(); toast('Imported '+name);
 }
@@ -3299,7 +3478,7 @@ const ACT={
   importFile:function(){$('importFile').click();},
   saveFile:saveProjectFile,
   pdf:function(){exportPDF();},
-  pdfSp:function(){exportPDF('screenplay');},
+  pdfSp:function(){openExportSettings();},
   pdfAv:function(){exportPDF('av');},
   fountain:exportFountain,
   print:function(){renderPrintTitlePage();window.print();},
@@ -3347,7 +3526,7 @@ const ACT={
     all.forEach(function(k){const sc=schedFor(k);if(sc.status==='shot')return;if(replace||(!had[k]&&!sc.manual)) {sc.day=map[k];sc.autoAssigned=true;}});
     scheduleSave();renderSchedule();toast('Proposed schedule applied; shot scenes and protected manual assignments retained');
   },
-  togPaper:function(){state.ui.paper=state.ui.paper==='letter'?'a4':'letter';updateMenuInfo();scheduleSave();stampFormat();doPageBreaks();toast('Paper size: '+(state.ui.paper==='letter'?'US Letter':'A4'));},
+  togPaper:function(){state.ui.paper=state.ui.paper==='letter'?'a4':'letter';state.exportSettings.paper=state.ui.paper;updateMenuInfo();scheduleSave();stampFormat();doPageBreaks();toast('Paper size: '+(state.ui.paper==='letter'?'US Letter':'A4'));},
   zoomIn:function(){pageZoom=Math.min(2.2,(pageZoom||1)*1.18);fitSheet();},
   zoomOut:function(){pageZoom=Math.max(0.7,(pageZoom||1)/1.18);fitSheet();},
   togPageBreaks:function(){state.ui.pageBreaks=state.ui.pageBreaks===false;updateMenuInfo();scheduleSave();doPageBreaks();toast('Page breaks '+(state.ui.pageBreaks?'shown':'hidden'));},
@@ -3393,6 +3572,9 @@ const ACT={
   closeDlg:function(b){const d=$(b.dataset.d);if(d&&d.close) d.close();},
   openInfo:function(){$('infoAuthor').value=state.author||'';$('infoCompany').value=state.company||'';$('infoDlg').showModal();},
   openTitlePage:openTitlePage,
+  openExportSettings:openExportSettings,
+  saveExportSettings:function(){saveExportSettings(false);},
+  saveExportAndPDF:function(){saveExportSettings(true);},
   tpLayout:function(b){
     $('titlePageDlg').dataset.layout=b.dataset.layout;
     document.querySelectorAll('[data-act="tpLayout"]').forEach(function(x){x.classList.toggle('active',x===b);});
@@ -3413,8 +3595,8 @@ const ACT={
   openCallSheetModal:openCallSheetModal,
   generateCallSheetPDF:generateCallSheetPDF,
   openAnalyticsModal:openAnalytics,
-  togSceneNums:function(){state.ui.sceneNums=state.ui.sceneNums===false;stampFormat();updateMenuInfo();scheduleSave();toast('Scene numbers: '+(state.ui.sceneNums?'on':'off'));},
-  togContd:function(){state.ui.contd=state.ui.contd===false;updateMenuInfo();scheduleSave();toast("(CONT'D) in PDF: "+(state.ui.contd?'on':'off'));},
+  togSceneNums:function(){state.ui.sceneNums=state.ui.sceneNums===false;state.exportSettings.sceneNums=state.ui.sceneNums;stampFormat();updateMenuInfo();scheduleSave();toast('Scene numbers: '+(state.ui.sceneNums?'on':'off'));},
+  togContd:function(){state.ui.contd=state.ui.contd===false;state.exportSettings.dialogueContd=state.ui.contd;state.exportSettings.characterContd=state.ui.contd;updateMenuInfo();scheduleSave();toast("(CONT'D) in PDF: "+(state.ui.contd?'on':'off'));},
   snoozeBackup:function(){state.ui.snooze=Date.now()+3*864e5;$('backupBox').hidden=true;scheduleSave();toast("OK — I'll remind you in a few days");},
   feedback:function(){
     const rep=['ScriptCraft v'+APP_VERSION,'Mode: '+state.mode,'Tab: '+currentTab,'Online: '+navigator.onLine,
@@ -3606,13 +3788,13 @@ function exportBreakdownPDF(){
     d.scenes.forEach(function(s){Array.from(d.cast[s.key]||[]).forEach(function(c){(castItems[c]=castItems[c]||[]).push(String(s.n));});});
     masters.unshift({label:'MASTER LIST — CAST',items:Object.keys(castItems).sort().map(function(c){return {name:c,scenes:castItems[c].join(', ')};})});
     PRODUCTION_CATS.forEach(function(cat){const its={};Object.keys(d.items).forEach(function(k){const x=d.items[k];if(x.category===cat[0])its[x.text]=Array.from(x.scenes).map(function(k){return sceneTag(d,k);});});(state.productionItems||[]).filter(function(x){return x.category===cat[0];}).forEach(function(x){(its[x.name]=its[x.name]||[]).push(x.scenes.map(function(k){return sceneTag(d,k);}).join(', ')+' ['+x.status+']');});(state.assets||[]).filter(function(x){return x.cat===cat[0];}).forEach(function(x){(its[x.name]=its[x.name]||[]).push((x.scenes||[]).map(function(k){return sceneTag(d,k);}).join(', ')+' ['+(x.done?'ready':'pending')+']');});masters.push({label:'MASTER LIST — '+cat[1].toUpperCase(),items:Object.keys(its).map(function(n){return {name:n,scenes:its[n].join('; ')};})});});
-    const contents=layoutBreakdown({project:title,company:state.company,date:todayText(),paper:state.ui.paper},scenes,masters);
+    const contents=layoutBreakdown({project:title,company:state.company,date:todayText(),paper:productionPaper()},scenes,masters);
     download(new Blob([buildPDF(contents,title+' - Breakdown')],{type:'application/pdf'}),safeName(title)+' - Breakdown.pdf');
     toast('Breakdown PDF saved');
   }catch(e){console.error(e);toast('Breakdown PDF failed');}
 }
 function downloadProductionReport(title,blocks){
-  const contents=layoutReport(title+' — '+(scriptTitle.value||'Untitled'),(state.company||'')+' · Generated '+todayText(),blocks,state.ui.paper);
+  const contents=layoutReport(title+' — '+(scriptTitle.value||'Untitled'),(state.company||'')+' · Generated '+todayText(),blocks,productionPaper());
   download(new Blob([buildPDF(contents,title)],{type:'application/pdf'}),safeName(scriptTitle.value||'Project')+' - '+safeName(title)+'.pdf');
 }
 function reportCast(){
@@ -3673,7 +3855,7 @@ function generateCallSheetPDF(){
       const set={}; sc.forEach(function(s){names(d,s.key,rc[1]).forEach(function(n){set[n]=1;});});
       const list=Object.keys(set).sort(); if(list.length) needs.push({label:rc[0],items:list.join(', ')});
     });
-    const info={company:state.company,project:title,day:day,date:dateText,callTime:state.callSheet.callTime,location:state.callSheet.location,weather:state.callSheet.weather,hospital:state.callSheet.hospital,paper:state.ui.paper};
+    const info={company:state.company,project:title,day:day,date:dateText,callTime:state.callSheet.callTime,location:state.callSheet.location,weather:state.callSheet.weather,hospital:state.callSheet.hospital,paper:productionPaper()};
     download(new Blob([buildPDF(layoutCallSheet(info,rows,cast,needs),title+' - Call sheet')],{type:'application/pdf'}),safeName(title)+' - Call sheet Day '+day+'.pdf');
     toast('Call sheet saved');
   }catch(e){console.error(e);toast('Call sheet failed');}
@@ -4022,7 +4204,7 @@ function doodHtml(d){
   r.cast.forEach(function(c){t+='<tr><td class="nm">'+esc(c.name)+'</td>'+r.days.map(function(x){return '<td>'+esc(c.codes[x]||'')+'</td>';}).join('')+'<td>'+c.work+'</td></tr>';});
   return t+'</tbody></table></div>';
 }
-function reportInfo(title){return {project:title,company:state.company,date:todayText(),paper:state.ui.paper};}
+function reportInfo(title){return {project:title,company:state.company,date:todayText(),paper:productionPaper()};}
 function exportDoodPDF(){
   try{
     const d=getData(), title=scriptTitle.value||'Untitled', r=dayOutOfDays(doodRows(d));
@@ -4054,7 +4236,7 @@ function exportShotListPDF(){
 }
 function exportFdx(){
   if(state.mode==='av'){toast('Final Draft export is for screenplay mode. Switch to Screenplay or export the A/V project as PDF.');return;}
-  download(new Blob([toFdx(serializeDoc(),scriptTitle.value,state.author)],{type:'application/xml'}),safeName(scriptTitle.value)+'.fdx');
+  download(new Blob([toFdx(serializeDoc(true),scriptTitle.value,state.author,state.titlePage||{},pdfOpts())],{type:'application/xml;charset=utf-8'}),safeName(scriptTitle.value)+'.fdx');
   toast('Final Draft file saved');
 }
 
