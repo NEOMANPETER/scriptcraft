@@ -408,6 +408,38 @@ body.kb nav.tabs{display:none}
 .home-footer{margin-top:auto;padding-top:2.5rem;display:flex;justify-content:space-between;gap:1rem;color:var(--text-dim);font-size:.68rem}
 @media(max-width:700px){.home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.home-recent{grid-template-columns:1fr}}
 @media(max-width:420px){.home-actions{grid-template-columns:1fr}.home-action{min-height:94px}.home-top{margin-bottom:2rem}.home-project{flex-wrap:wrap}.home-project-actions{width:100%;justify-content:flex-end}}
+
+/* ---------- 3.9.0 Stage 3: title-page management ---------- */
+.title-page-dialog{width:min(94vw,980px);max-width:980px}
+.tp-workspace{display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,1fr);gap:1rem;align-items:start}
+.tp-fields{max-height:66vh;overflow:auto;padding-right:.25rem}
+.tp-preview-wrap{position:sticky;top:0}
+.tp-preview{background:#fff;color:#111;aspect-ratio:8.5/11;min-height:420px;max-height:68vh;overflow:hidden;padding:12% 10%;box-shadow:0 8px 28px rgba(0,0,0,.2);font-family:'Courier Prime','Courier New',monospace;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+.tp-preview .tp-main{margin-top:28%;width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.tp-preview .tp-title{font-size:1.05rem;font-weight:700;text-transform:uppercase;margin-bottom:.8rem}
+.tp-preview .tp-subtitle{font-size:.82rem;margin-bottom:1.3rem}
+.tp-preview .tp-credit,.tp-preview .tp-writer{font-size:.78rem;line-height:1.5}
+.tp-preview .tp-bottom{position:absolute;left:10%;right:10%;bottom:9%;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;text-align:left;font-size:.62rem;line-height:1.5;white-space:pre-wrap}
+.tp-preview .tp-bottom .tp-contact{text-align:right}
+.tp-preview[data-layout="minimal"] .tp-main{margin-top:43%}
+.tp-preview[data-layout="minimal"] .tp-bottom{justify-content:center;text-align:center}
+.tp-preview[data-layout="production"] .tp-main{margin-top:18%}
+.tp-preview .tp-draft{font-size:.7rem;font-weight:700;margin-top:1rem}
+.tp-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.tp-field-grid .field-group{min-width:0}
+.tp-field-grid input{width:100%}
+.tp-layouts{display:flex;gap:.4rem;flex-wrap:wrap;margin:.35rem 0 .8rem}
+.tp-preview-label{font-size:.68rem;color:var(--text-dim);margin-bottom:.4rem}
+.print-title-page{display:none}
+@media(max-width:760px){.tp-workspace{grid-template-columns:1fr}.tp-fields{max-height:none}.tp-preview-wrap{position:static}.tp-preview{min-height:360px;max-height:55vh}}
+@media print{
+  .print-title-page:not([hidden]){display:flex!important;page-break-after:always;break-after:page;width:100%;height:9in;min-height:9in;max-height:9in;box-shadow:none;padding:.5in .4in;background:#fff;color:#000;overflow:hidden}
+  .print-title-page .tp-main{margin-top:28%}
+  .print-title-page[data-layout="minimal"] .tp-main{margin-top:43%}
+  .print-title-page[data-layout="minimal"] .tp-bottom{justify-content:center;text-align:center}
+  .print-title-page[data-layout="production"] .tp-main{margin-top:18%}
+}
+
 </style>
 </head>
 <body>
@@ -454,6 +486,7 @@ body.kb nav.tabs{display:none}
           <button data-act="saveFile">Save project <small>Ctrl+S</small></button>
           <button data-act="saveAs">Save as…</button>
           <button data-act="openInfo">Script info… <small>author · company</small></button>
+          <button data-act="openTitlePage">Title page… <small>layouts · credits · contact</small></button>
           <button data-act="openVersions">Version history…</button>
           <button data-act="backupAll">Back up all projects…</button>
           <button data-act="restoreBackup">Restore backup…</button>
@@ -641,7 +674,7 @@ body.kb nav.tabs{display:none}
           <div id="backupText"></div>
           <div style="display:flex;gap:.4rem;flex-shrink:0"><button class="primary" data-act="saveFile">Save backup</button><button data-act="snoozeBackup">Later</button></div>
         </div>
-        <div class="sheet-slot" id="sheetSlot"><div id="editor" class="page" data-paper="a4" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Screenplay editor"></div></div>
+        <div class="sheet-slot" id="sheetSlot"><div id="printTitlePage" class="print-title-page" hidden></div><div id="editor" class="page" data-paper="a4" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Screenplay editor"></div></div>
         <div id="avEditor" class="av-page" style="display:none"></div>
       </div>
     </div>
@@ -788,6 +821,42 @@ body.kb nav.tabs{display:none}
   <div class="dlg-actions">
     <button type="button" data-act="closeDlg" data-d="infoDlg">Cancel</button>
     <button type="button" class="primary" data-act="saveInfo">Save</button>
+  </div>
+</dialog>
+
+<dialog id="titlePageDlg" class="title-page-dialog">
+  <h3>Title-page management</h3>
+  <p class="dlg-note">Edit screenplay title-page credits and choose a layout. Changes are saved with this project and affect screenplay PDF export and printing only.</p>
+  <div class="tp-workspace">
+    <div class="tp-fields">
+      <div class="field-label">Layout</div>
+      <div class="tp-layouts" role="group" aria-label="Title page layout">
+        <button type="button" data-act="tpLayout" data-layout="standard" class="active">Standard</button>
+        <button type="button" data-act="tpLayout" data-layout="minimal">Minimal</button>
+        <button type="button" data-act="tpLayout" data-layout="production">Production</button>
+      </div>
+      <div class="tp-field-grid">
+        <div class="field-group"><label class="field-label" for="tpTitle">Screenplay title</label><input id="tpTitle" type="text" maxlength="120"></div>
+        <div class="field-group"><label class="field-label" for="tpSubtitle">Subtitle</label><input id="tpSubtitle" type="text" maxlength="160"></div>
+        <div class="field-group"><label class="field-label" for="tpWriter">Writer's name</label><input id="tpWriter" type="text" maxlength="120"></div>
+        <div class="field-group"><label class="field-label" for="tpAdditional">Additional writers</label><input id="tpAdditional" type="text" maxlength="240" placeholder="Separate names with commas"></div>
+        <div class="field-group"><label class="field-label" for="tpBasedOn">Based on / adapted from</label><input id="tpBasedOn" type="text" maxlength="240"></div>
+        <div class="field-group"><label class="field-label" for="tpDraft">Draft / revision label</label><input id="tpDraft" type="text" maxlength="100" placeholder="e.g. First Draft"></div>
+        <div class="field-group"><label class="field-label" for="tpDate">Date</label><input id="tpDate" type="text" maxlength="80" placeholder="e.g. 29 November 2026"></div>
+        <div class="field-group"><label class="field-label" for="tpCompany">Production company</label><input id="tpCompany" type="text" maxlength="160"></div>
+        <div class="field-group"><label class="field-label" for="tpCopyright">Copyright information</label><input id="tpCopyright" type="text" maxlength="240"></div>
+        <div class="field-group"><label class="field-label" for="tpContact">Contact details</label><input id="tpContact" type="text" maxlength="240"></div>
+      </div>
+      <p class="insp-help">The screenplay title defaults to the project title. Writer's name defaults to Script info when left blank. Empty optional fields are omitted from the printed page.</p>
+    </div>
+    <div class="tp-preview-wrap">
+      <div class="tp-preview-label">LIVE PREVIEW</div>
+      <div id="tpPreview" class="tp-preview" data-layout="standard" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="dlg-actions">
+    <button type="button" data-act="closeDlg" data-d="titlePageDlg">Close</button>
+    <button type="button" class="primary" data-act="saveTitlePage">Save title page</button>
   </div>
 </dialog>
 
@@ -1072,22 +1141,59 @@ function spPageContent(lines,pageNo,revLabel,P){
   if(pageNo>1){ const t=pageNo+'.'; out.push(tx('F1',12,P.right-t.length*7.2,P.h-48,t)); }
   return out.join('\n');
 }
-function titlePageContent(title,author,revLabel,P){
-  P=P||PAPER.letter;
-  const ops=[]; var y=Math.round(P.h*0.58);
-  const clean=displayTitle(title).toUpperCase();
-  wrapText(pdfSafe(clean),28).forEach(function(s){
-    ops.push(tx('F2',16,(P.w-s.length*9.6)/2,y,s)); y-=24;
-  });
-  y-=10;
-  const credit=author&&String(author).trim()?'written by':'a screenplay';
-  ops.push(tx('F1',12,(P.w-credit.length*7.2)/2,y,credit)); y-=20;
-  if(author&&String(author).trim()){
-    wrapText(pdfSafe(String(author).trim()),36).forEach(function(s){
-      ops.push(tx('F1',12,(P.w-s.length*7.2)/2,y,s)); y-=16;
+function titlePageContent(title,author,revLabel,P,tp){
+  P=P||PAPER.letter; tp=tp&&typeof tp==='object'?tp:{};
+  const ops=[]; const layout=['standard','minimal','production'].indexOf(tp.layout)>=0?tp.layout:'standard';
+  const val=function(k,fallback){return String(tp[k]||fallback||'').replace(/\s+/g,' ').trim();};
+  const main=val('title',title||'UNTITLED').toUpperCase();
+  const subtitle=val('subtitle');
+  const writer=val('writtenBy',author);
+  const additional=val('additionalWriters');
+  const based=val('basedOn'), draft=val('draftLabel',revLabel), date=val('date');
+  const company=val('company'), copyright=val('copyright'), contact=val('contact');
+  const center=function(text,font,size,step,max){
+    if(!text)return;
+    wrapText(pdfSafe(text),max||48).forEach(function(line){
+      const width=line.length*size*.5;
+      ops.push(tx(font,size,Math.max(42,(P.w-width)/2),y,line)); y-=step;
     });
+  };
+  var y=Math.round(P.h*(layout==='minimal'?.55:(layout==='production'?.68:.62)));
+  center(main,'F2',layout==='minimal'?14:16,layout==='minimal'?22:25,38);
+  if(subtitle){y-=8;center(subtitle,'F1',11,16,48);}
+  if(layout!=='minimal'){
+    y-=layout==='production'?24:18;
+    center(writer?'written by':'a screenplay','F1',11,16,48);
+    if(writer) center(writer,'F1',12,17,42);
+    if(additional){y-=4;center('and '+additional,'F1',10,15,48);}
+    if(based){y-=12;center('Based on / adapted from','F1',9,13,48);center(based,'F1',10,14,48);}
+  } else {
+    if(writer){y-=18;center(writer,'F1',11,16,48);}
+    if(additional){y-=4;center(additional,'F1',9,13,48);}
+    if(based){y-=14;center('Based on / adapted from '+based,'F1',9,13,48);}
   }
-  if(revLabel){ const rl=pdfSafe(revLabel); ops.push(tx('F1',10,(P.w-rl.length*6)/2,96,rl)); }
+  if(draft) center(draft,'F2',10,15,48);
+  if(layout==='production'){
+    y-=10;
+    if(company) center(company,'F2',11,16,48);
+    if(date) center(date,'F1',10,14,48);
+  } else if(date){
+    y-=12; center(date,'F1',9,13,48);
+  }
+  if(layout==='standard'||layout==='production'){
+    const left=[],right=[];
+    if(copyright) left.push(copyright);
+    if(based&&layout==='production') left.push('Based on: '+based);
+    if(contact) right.push(contact);
+    if(company&&layout==='standard') right.push(company);
+    if(date&&layout==='standard') right.push(date);
+    const bottomY=76;
+    left.forEach(function(line,i){ops.push(tx('F1',8,54,bottomY+i*11,pdfSafe(line).slice(0,76)));});
+    right.forEach(function(line,i){const t=pdfSafe(line).slice(0,76);ops.push(tx('F1',8,Math.max(54,P.w-54-t.length*4),bottomY+i*11,t));});
+  } else {
+    if(copyright) ops.push(tx('F1',8,Math.max(54,(P.w-pdfSafe(copyright).length*4)/2),64,pdfSafe(copyright).slice(0,90)));
+    if(contact) ops.push(tx('F1',8,Math.max(54,(P.w-pdfSafe(contact).length*4)/2),52,pdfSafe(contact).slice(0,90)));
+  }
   return ops.join('\n');
 }
 // Screenplay pagination is shared by PDF export and the editor's page-break preview.
@@ -1095,7 +1201,8 @@ function layoutScreenplay(doc,title,author,opts){
   opts=opts||{};
   const P=paperOf(opts), rl=opts.revLabel||'';
   const pages=paginate(spUnits(doc,opts),P.lines,opts);
-  const out=[titlePageContent(title,author,rl,P)];
+  const out=[];
+  if(opts.includeTitlePage!==false) out.push(titlePageContent(title,author,rl,P,opts.titlePage));
   pages.forEach(function(p,i){out.push(spPageContent(p,i+1,rl,P));});
   out.paper=P;
   return out;
@@ -2965,7 +3072,101 @@ function renderGear(){
 
 /* ================= exports & files ================= */
 
-function pdfOpts(){return {paper:state.ui.paper,sceneNums:state.ui.sceneNums!==false,contd:state.ui.contd!==false,revLabel:revLabelText()};}
+function pdfOpts(){
+  const es=state.exportSettings||{};
+  return {paper:es.paper||state.ui.paper,sceneNums:es.sceneNums!==false&&state.ui.sceneNums!==false,
+    contd:es.contd!==false&&state.ui.contd!==false,revLabel:revLabelText(),
+    includeTitlePage:es.includeTitlePage!==false,titlePage:state.titlePage||{}};
+}
+function titlePageValuesFromForm(){
+  return {title:$('tpTitle').value.trim().slice(0,120),subtitle:$('tpSubtitle').value.trim().slice(0,160),
+    writtenBy:$('tpWriter').value.trim().slice(0,120),additionalWriters:$('tpAdditional').value.trim().slice(0,240),
+    basedOn:$('tpBasedOn').value.trim().slice(0,240),draftLabel:$('tpDraft').value.trim().slice(0,100),
+    date:$('tpDate').value.trim().slice(0,80),copyright:$('tpCopyright').value.trim().slice(0,240),
+    contact:$('tpContact').value.trim().slice(0,240),company:$('tpCompany').value.trim().slice(0,160),
+    layout:$('titlePageDlg').dataset.layout||state.titlePage.layout||'standard'};
+}
+function renderTitlePagePreview(tp){
+  tp=tp||state.titlePage||{};
+  const preview=$('tpPreview'); if(!preview)return;
+  const escHtml=function(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  const title=tp.title||scriptTitle.value||'UNTITLED SCREENPLAY';
+  const writer=tp.writtenBy||state.author||'';
+  const layout=tp.layout||'standard';
+  const main='<div class="tp-main"><div class="tp-title">'+escHtml(title)+'</div>'+
+    (tp.subtitle?'<div class="tp-subtitle">'+escHtml(tp.subtitle)+'</div>':'')+
+    (layout==='minimal'?'':'<div class="tp-credit">'+(writer?'written by':'a screenplay')+'</div>')+
+    (writer?'<div class="tp-writer">'+escHtml(writer)+'</div>':'')+
+    (tp.additionalWriters?'<div class="tp-writer">'+escHtml(tp.additionalWriters)+'</div>':'')+
+    (tp.basedOn?'<div class="tp-writer" style="margin-top:1rem">Based on / adapted from<br>'+escHtml(tp.basedOn)+'</div>':'')+
+    (tp.draftLabel?'<div class="tp-draft">'+escHtml(tp.draftLabel)+'</div>':'')+
+    (layout==='production'&&tp.company?'<div class="tp-draft">'+escHtml(tp.company)+'</div>':'')+
+    (layout==='production'&&tp.date?'<div class="tp-writer">'+escHtml(tp.date)+'</div>':'')+'</div>';
+  const left=[tp.copyright].filter(Boolean).map(escHtml).join('<br>');
+  const right=[layout==='standard'?tp.company:'',layout==='standard'?tp.date:'',tp.contact].filter(Boolean).map(escHtml).join('<br>');
+  const minimalDetails=[tp.copyright,tp.contact].filter(Boolean).map(escHtml).join('<br>');
+  preview.dataset.layout=layout;
+  preview.innerHTML=main+((layout==='minimal'&&minimalDetails)?'<div class="tp-bottom"><div>'+minimalDetails+'</div></div>':((left||right)?'<div class="tp-bottom"><div>'+left+'</div><div class="tp-contact">'+right+'</div></div>':''));
+}
+function refreshTitlePagePreview(){
+  const tp=titlePageValuesFromForm(); renderTitlePagePreview(tp);
+}
+function openTitlePage(){
+  const tp=state.titlePage||{};
+  $('tpTitle').value=tp.title||scriptTitle.value||'';
+  $('tpSubtitle').value=tp.subtitle||'';
+  $('tpWriter').value=tp.writtenBy||state.author||'';
+  $('tpAdditional').value=tp.additionalWriters||'';
+  $('tpBasedOn').value=tp.basedOn||'';
+  $('tpDraft').value=tp.draftLabel||'';
+  $('tpDate').value=tp.date||'';
+  $('tpCopyright').value=tp.copyright||'';
+  $('tpContact').value=tp.contact||'';
+  $('tpCompany').value=tp.company||state.company||'';
+  document.querySelectorAll('[data-act="tpLayout"]').forEach(function(b){b.classList.toggle('active',b.dataset.layout===(tp.layout||'standard'));});
+  $('titlePageDlg').dataset.layout=tp.layout||'standard';
+  renderTitlePagePreview(Object.assign({},tp,{title:tp.title||scriptTitle.value,writtenBy:tp.writtenBy||state.author,company:tp.company||state.company}));
+  $('titlePageDlg').showModal();
+}
+function saveTitlePage(){
+  const tp=titlePageValuesFromForm();
+  if(!tp.title) tp.title=scriptTitle.value.trim().slice(0,120);
+  // Keep title-page credits isolated from shared production metadata (Script info,
+  // call sheets, A/V documents and production reports).
+  state.titlePage=tp;
+  $('titlePageDlg').close();
+  renderPrintTitlePage();
+  scheduleSave();
+  toast('Title page saved with this project');
+}
+function renderPrintTitlePage(){
+  const host=$('printTitlePage'); if(!host)return;
+  const tp=state.titlePage||{}, layout=tp.layout||'standard';
+  const escHtml=function(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  const title=tp.title||scriptTitle.value||'UNTITLED SCREENPLAY', writer=tp.writtenBy||state.author||'';
+  const isMinimal=layout==='minimal';
+  const detailsLeft=[tp.copyright].filter(Boolean);
+  const detailsRight=[layout==='standard'?tp.company:'',layout==='standard'?tp.date:'',tp.contact].filter(Boolean);
+  const minimalDetails=[tp.copyright,tp.contact].filter(Boolean);
+  host.dataset.layout=layout;
+  host.innerHTML='<div class="tp-main"><div class="tp-title">'+escHtml(title)+'</div>'+
+    (tp.subtitle?'<div class="tp-subtitle">'+escHtml(tp.subtitle)+'</div>':'')+
+    (!isMinimal?'<div class="tp-credit">'+(writer?'written by':'a screenplay')+'</div>':'')+
+    (writer?'<div class="tp-writer">'+escHtml(writer)+'</div>':'')+
+    (tp.additionalWriters?'<div class="tp-writer">'+escHtml(tp.additionalWriters)+'</div>':'')+
+    (tp.basedOn&&!isMinimal?'<div class="tp-writer" style="margin-top:1rem">Based on / adapted from<br>'+escHtml(tp.basedOn)+'</div>':'')+
+    (tp.draftLabel?'<div class="tp-draft">'+escHtml(tp.draftLabel)+'</div>':'')+
+    (layout==='production'&&tp.company?'<div class="tp-draft">'+escHtml(tp.company)+'</div>':'')+
+    (layout==='production'&&tp.date?'<div class="tp-writer">'+escHtml(tp.date)+'</div>':'')+'</div>'+
+    ((isMinimal&&minimalDetails.length)?'<div class="tp-bottom"><div>'+minimalDetails.map(escHtml).join('<br>')+'</div></div>':((detailsLeft.length||detailsRight.length)?'<div class="tp-bottom"><div>'+detailsLeft.map(escHtml).join('<br>')+'</div><div class="tp-contact">'+detailsRight.map(escHtml).join('<br>')+'</div></div>':''));
+}
+document.querySelectorAll('#titlePageDlg input').forEach(function(el){el.addEventListener('input',refreshTitlePagePreview);});
+window.addEventListener('beforeprint',function(){
+  renderPrintTitlePage();
+  const host=$('printTitlePage');
+  host.hidden=!(state.mode==='screenplay'&&currentTab==='write'&&state.exportSettings.includeTitlePage!==false);
+});
+window.addEventListener('afterprint',function(){$('printTitlePage').hidden=true;});
 function exportPDF(which){
   const mode=which||state.mode;
   try{
@@ -3029,6 +3230,7 @@ function refreshAll(){
   DATA=null; applyTheme(); updateMenuInfo(); applyRev(); setMode(state.mode,true);
   $('tipBox').hidden=!!state.ui.tipSeen; refreshChrome(); renderTab(currentTab);
   hist.stack=[]; hist.ptr=-1; histPush();
+  renderPrintTitlePage();
 }
 
 async function openProjectText(text,name){
@@ -3100,7 +3302,7 @@ const ACT={
   pdfSp:function(){exportPDF('screenplay');},
   pdfAv:function(){exportPDF('av');},
   fountain:exportFountain,
-  print:function(){window.print();},
+  print:function(){renderPrintTitlePage();window.print();},
   fdx:exportFdx,
   saveAs:saveAs,
   splitParas:splitParas,
@@ -3190,6 +3392,13 @@ const ACT={
   rdClose:closeRead,
   closeDlg:function(b){const d=$(b.dataset.d);if(d&&d.close) d.close();},
   openInfo:function(){$('infoAuthor').value=state.author||'';$('infoCompany').value=state.company||'';$('infoDlg').showModal();},
+  openTitlePage:openTitlePage,
+  tpLayout:function(b){
+    $('titlePageDlg').dataset.layout=b.dataset.layout;
+    document.querySelectorAll('[data-act="tpLayout"]').forEach(function(x){x.classList.toggle('active',x===b);});
+    refreshTitlePagePreview();
+  },
+  saveTitlePage:saveTitlePage,
   saveInfo:function(){state.author=$('infoAuthor').value.trim().slice(0,80);state.company=$('infoCompany').value.trim().slice(0,80);$('infoDlg').close();scheduleSave();toast('Script info saved');},
   cmd:function(b){
     const c=b.dataset.c;
