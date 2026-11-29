@@ -302,8 +302,8 @@ dialog kbd{background:var(--panel-2);border:1px solid var(--border);border-radiu
 .findbar .fc{font-size:.72rem;color:var(--text-dim);min-width:4.5rem}
 .element.pb{border-top:0;margin-top:0.85in;padding-top:1in}
 .element.pb.scene-heading{margin-top:0.85in}
-.pg-cut{position:absolute;left:-1.5in;right:-1in;top:-0.48in;height:0.42in;background:#d5d8e0;box-shadow:0 -14px 18px rgba(0,0,0,.16);pointer-events:none;user-select:none}
-.page[data-paper="a4"] .pg-cut{right:-1.07in}
+.pg-cut{position:absolute;left:0;right:auto;top:-0.48in;width:100%;height:0.42in;box-sizing:border-box;background:#d5d8e0;box-shadow:0 -14px 18px rgba(0,0,0,.16);pointer-events:none;user-select:none}
+.page[data-paper="a4"] .pg-cut{width:100%}
 .pg-label{position:absolute;top:0.5in;right:0;font-weight:400;font-family:var(--script-font);pointer-events:none;user-select:none}
 .element.rev-mark::after{content:' *';color:#c2410c;font-weight:700}
 .element.character[data-dual="1"]{border-left:3px solid var(--accent);padding-left:.5rem;background:rgba(255,159,10,.09)}
@@ -4176,6 +4176,14 @@ function paintPageChrome(){
     const cut=document.createElement('span');
     cut.className='pg-cut';
     cut.setAttribute('contenteditable','false');
+    // The marker is a child of the broken screenplay element, whose width and
+    // horizontal offset vary by element type (dialogue, character, transition).
+    // Anchor its geometry to the full paper instead of extending from that
+    // narrower element; this keeps it inside Letter and A4 page edges.
+    const pageWidth=editor.clientWidth;
+    const elementLeft=el.offsetLeft;
+    cut.style.left=(-elementLeft)+'px';
+    cut.style.width=pageWidth+'px';
     const lab=document.createElement('span');
     lab.className='pg-label';
     lab.setAttribute('contenteditable','false');
