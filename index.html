@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.ico">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.json">
 <title>ScriptCraft — Screenwriting & Production Suite</title>
 <meta name="description" content="Write screenplays and two-column A/V documentary scripts, break them down, schedule, storyboard and export — fully offline.">
 
@@ -966,7 +971,7 @@ body.kb nav.tabs{display:none}
     <li>Everything auto-saves on this device and the app works with no internet once opened one time.</li>
     <li><b>File ▸ Save project</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes a <b>.scriptcraft</b> project file you can back up, email or open on another device (<b>File ▸ Open project</b>). Use <b>Import screenplay</b> for .fountain, .fdx and .txt scripts.</li>
     <li>ScriptCraft reminds you to save a backup file if it has been a week. <b>File</b> also lets you switch scene numbers and (CONT'D) on or off in the PDF.</li>
-    <li><b>Export PDF</b> is built into the app — no internet needed. Fountain and Final Draft XML exports preserve screenplay structure and metadata. PDF uses built-in Courier-compatible fonts; characters outside the supported WinAnsi range are substituted in PDF output, while saved and interchange files retain Unicode text.</li>
+    <li><b>Export PDF</b> is built into the app — no internet needed. Fountain and Final Draft XML exports preserve screenplay structure and metadata. The editor uses the bundled Courier Prime fonts. PDF export currently uses built-in Courier-compatible fonts rather than embedding Courier Prime; characters outside the supported WinAnsi range may be substituted in PDF output, while saved and interchange files retain Unicode text.</li>
   </ul>
   <p style="margin-top:.8rem;color:var(--text-dim)">ScriptCraft — a Light Tale Filmz product.</p>
   <form method="dialog" style="margin-top:.6rem"><button class="primary">Got it</button></form>
@@ -4309,6 +4314,17 @@ async function loadScript(){
 window.addEventListener('DOMContentLoaded',loadScript);
 window.addEventListener('resize',function(){clearTimeout(window.__fitT);window.__fitT=setTimeout(fitSheet,60);});
 })();
+</script>
+
+<script>
+/* Offline app-shell caching on HTTPS/localhost. Direct file:// use remains supported without a service worker. */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (err) {
+      console.warn('ScriptCraft offline cache registration failed:', err);
+    });
+  });
+}
 </script>
 </body>
 </html>
