@@ -366,11 +366,11 @@ table.dood td.nm{text-align:left;font-weight:600}
 }
 body.kb nav.tabs{display:none}
 
-@page { size: A4; margin: 1in 1in .875in 1.5in;
+@page { size: Letter; margin: 1in 1in 1in 1.5in;
   @top-right { content: counter(page) "."; font-family: "Courier Prime", "Courier New", Courier, monospace; font-size: 12pt; font-weight: 400; }
 }
 @page :first { @top-right { content: none; } }
-@page a4sheet { size: A4; margin: 1in 1in .875in 1.5in;
+@page a4sheet { size: A4; margin: 1in 1in 1in 1.5in;
   @top-right { content: counter(page) "."; font-family: "Courier Prime", "Courier New", Courier, monospace; font-size: 12pt; font-weight: 400; }
 }
 @media print{
@@ -464,6 +464,22 @@ body.kb nav.tabs{display:none}
 .export-preview-foot{position:absolute;bottom:4%;left:8%;right:8%;display:flex;justify-content:space-between;color:#555;font-size:.8em}
 @media(max-width:760px){.export-settings-grid{grid-template-columns:1fr}.export-preview-wrap{position:static}.export-preview{min-height:300px;max-height:45vh}.export-margin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* ---------- ScriptCraft offline PDF font and page-break fix ---------- */
+@media print {
+  .page {
+    zoom: 1 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
 </style>
 </head>
 <body>
@@ -657,7 +673,7 @@ body.kb nav.tabs{display:none}
     <aside class="navpane" id="navpane" aria-label="Navigator">
       <div class="pane-head"><span>Navigator</span><button class="icon-btn only-mobile" data-act="closeDrawers" aria-label="Close">✕</button></div>
       <div class="pane-body">
-        <input type="text" id="navFilter" placeholder="Jump to scene…" aria-label="Filter scenes">
+        <input type="text" id="navFilter" placeholder="Jump to scene…" aria-label="Filter scenes" spellcheck="false">
         <div id="navTree"></div>
         <div class="stats-line" id="statsLine"></div>
       </div>
@@ -681,8 +697,8 @@ body.kb nav.tabs{display:none}
         <button class="icon-btn" data-act="togInsp" title="Show / hide Production Inspector">⚙ Inspector</button>
       </div>
       <div class="findbar" id="findBar" hidden>
-        <input type="text" id="frFind" placeholder="Find" aria-label="Find">
-        <input type="text" id="frRepl" placeholder="Replace with" aria-label="Replace with">
+        <input type="text" id="frFind" placeholder="Find" aria-label="Find" spellcheck="false">
+        <input type="text" id="frRepl" placeholder="Replace with" aria-label="Replace with" spellcheck="false">
         <label><input type="checkbox" id="frCase"> Match case</label>
         <label><input type="checkbox" id="frWhole"> Whole word</label>
         <button data-act="frPrev" aria-label="Previous match">↑</button><button data-act="frNext" aria-label="Next match">↓</button>
@@ -699,7 +715,7 @@ body.kb nav.tabs{display:none}
           <div id="backupText"></div>
           <div style="display:flex;gap:.4rem;flex-shrink:0"><button class="primary" data-act="saveFile">Save backup</button><button data-act="snoozeBackup">Later</button></div>
         </div>
-        <div class="sheet-slot" id="sheetSlot"><div id="printTitlePage" class="print-title-page" hidden></div><div id="editor" class="page" data-paper="a4" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Screenplay editor"></div></div>
+        <div class="sheet-slot" id="sheetSlot"><div id="printTitlePage" class="print-title-page" hidden></div><div id="editor" class="page" data-paper="letter" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Screenplay editor"></div></div>
         <div id="avEditor" class="av-page" style="display:none"></div>
       </div>
     </div>
@@ -824,8 +840,8 @@ body.kb nav.tabs{display:none}
     <div class="field-group"><span class="field-label">Shoot date</span><input type="date" id="csDate"></div>
   </div>
   <div class="row">
-    <div class="field-group"><span class="field-label">Shoot day #</span><input type="number" id="csDayNum" min="1" value="1"></div>
-    <div class="field-group"><span class="field-label">General crew call</span><input type="text" id="csCallTime" maxlength="30" placeholder="07:00 AM"></div>
+    <div class="field-group"><span class="field-label">Shoot day #</span><input type="number" id="csDayNum" min="1" value="1" spellcheck="false"></div>
+    <div class="field-group"><span class="field-label">General crew call</span><input type="text" id="csCallTime" maxlength="30" placeholder="07:00 AM" spellcheck="false"></div>
   </div>
   <div class="row"><div class="field-group"><span class="field-label">Location / address</span><input type="text" id="csLocation" maxlength="160"></div></div>
   <div class="row">
@@ -844,16 +860,16 @@ body.kb nav.tabs{display:none}
   <div class="export-settings-grid">
     <div class="export-settings-fields">
       <div class="row">
-        <div class="field-group"><label class="field-label" for="exPaper">Paper size</label><select id="exPaper"><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
+        <div class="field-group"><label class="field-label" for="exPaper">Paper size</label><select id="exPaper"><option value="letter" selected>US Letter</option><option value="a4">A4</option></select></div>
         <div class="field-group"><label class="field-label" for="exFontSize">Screenplay font size</label><select id="exFontSize"><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option></select></div>
         <div class="field-group"><label class="field-label" for="exLineHeight">Line spacing</label><select id="exLineHeight"><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option></select></div>
       </div>
       <div class="field-label">Page margins (inches)</div>
       <div class="export-margin-grid">
-        <div class="field-group"><label class="field-label" for="exMarginTop">Top</label><input id="exMarginTop" type="number" min="0.25" max="2.5" step="0.05"></div>
-        <div class="field-group"><label class="field-label" for="exMarginBottom">Bottom</label><input id="exMarginBottom" type="number" min="0.25" max="2.5" step="0.05"></div>
-        <div class="field-group"><label class="field-label" for="exMarginLeft">Left</label><input id="exMarginLeft" type="number" min="0.25" max="2.5" step="0.05"></div>
-        <div class="field-group"><label class="field-label" for="exMarginRight">Right</label><input id="exMarginRight" type="number" min="0.25" max="2.5" step="0.05"></div>
+        <div class="field-group"><label class="field-label" for="exMarginTop">Top</label><input id="exMarginTop" type="number" min="0.25" max="2.5" step="0.05" spellcheck="false"></div>
+        <div class="field-group"><label class="field-label" for="exMarginBottom">Bottom</label><input id="exMarginBottom" type="number" min="0.25" max="2.5" step="0.05" spellcheck="false"></div>
+        <div class="field-group"><label class="field-label" for="exMarginLeft">Left</label><input id="exMarginLeft" type="number" min="0.25" max="2.5" step="0.05" spellcheck="false"></div>
+        <div class="field-group"><label class="field-label" for="exMarginRight">Right</label><input id="exMarginRight" type="number" min="0.25" max="2.5" step="0.05" spellcheck="false"></div>
       </div>
       <div class="field-label">Page elements</div>
       <div class="export-check-grid">
@@ -865,12 +881,12 @@ body.kb nav.tabs{display:none}
         <label><input id="exDialogueMore" type="checkbox"> Dialogue continuation (MORE)</label>
         <label><input id="exCharacterContd" type="checkbox"> Character continuation cues (CONT'D)</label>
       </div>
-      <div class="field-group"><label class="field-label" for="exCustomRevision">Custom revision label (optional)</label><input id="exCustomRevision" type="text" maxlength="80" placeholder="Leave blank to use the active revision colour"></div>
+      <div class="field-group"><label class="field-label" for="exCustomRevision">Custom revision label (optional)</label><input id="exCustomRevision" type="text" maxlength="80" placeholder="Leave blank to use the active revision colour" spellcheck="false"></div>
       <div class="field-group"><label class="field-label">Typeface</label><input value="Courier Prime" readonly aria-readonly="true"></div>
     </div>
     <div class="export-preview-wrap">
       <div class="tp-preview-label">Live PDF page preview (layout approximation)</div>
-      <div id="exportPreview" class="export-preview" data-paper="a4">
+      <div id="exportPreview" class="export-preview" data-paper="letter">
         <div class="export-preview-head"><span id="exPreviewRev"></span><span id="exPreviewPage">2.</span></div>
         <div class="export-preview-body"><div id="exPreviewScene" class="export-preview-scene">1. INT. APARTMENT — DAY</div><div class="export-preview-line"></div><div class="export-preview-line short"></div><div class="export-preview-char">ALEX</div><div class="export-preview-dialogue">I thought you said we had more time.</div><div class="export-preview-char">JAMIE (CONT'D)</div><div class="export-preview-dialogue">We do. We just have to use it.</div></div>
         <div class="export-preview-foot"><span id="exPreviewMarks">*</span><span id="exPreviewPaper">A4 · Courier Prime 12 pt</span></div>
@@ -1028,10 +1044,16 @@ const PAPER={
   a4:{w:595.28,h:841.89,cols:57,lines:58,right:523.28,rnum:531.28}
 };
 function paperOf(opts){
-  opts=opts||{}; const base=opts.paper==='letter'?PAPER.letter:PAPER.a4;
+  opts=opts||{}; const base=opts.paper==='a4'?PAPER.a4:PAPER.letter;
   const m=opts.margins&&typeof opts.margins==='object'?opts.margins:{};
-  const inch=function(k,d){const n=Number(m[k]);return Math.max(18,Math.min(180,(Number.isFinite(n)?n:d)*72));};
-  const top=inch('top',1),bottom=inch('bottom',.875),left=inch('left',1.5),rightMargin=inch('right',1);
+  const inch=function(k,d){
+    const raw=m[k];
+    // Treat missing, null, and blank saved values as unset; do not let Number(null) become 0.
+    const n=(raw==null||raw==='')?d:Number(raw);
+    const value=Number.isFinite(n)?n:d;
+    return Math.max(18,Math.min(180,value*72));
+  };
+  const top=inch('top',1),bottom=inch('bottom',1),left=inch('left',1.5),rightMargin=inch('right',1);
   const lineHeight=Math.max(9,Math.min(18,Number(opts.lineHeight)||12));
   const fontSize=Math.max(9,Math.min(16,Number(opts.fontSize)||12));
   const charWidth=fontSize*0.6;
@@ -2129,10 +2151,10 @@ function defaultState(sample){
           schedule:{},storyboard:{},characters:{},locations:{},propsMeta:{},assets:[],checks:{},synopsis:{},av:{segments:[]},
           breakdownMeta:{},productionItems:[],productionTasks:{},scenePlanning:{},
           titlePage:{title:'',subtitle:'',writtenBy:'',additionalWriters:'',basedOn:'',draftLabel:'',date:'',copyright:'',contact:'',company:'',layout:'standard'},
-          exportSettings:{paper:'a4',margins:{top:1,bottom:.875,left:1.5,right:1},fontSize:12,lineHeight:12,includeTitlePage:true,sceneNums:true,revisionMarks:true,showRevisionLabel:true,pageNumbers:true,dialogueContd:true,characterContd:true,revisionLabel:''},
+          exportSettings:{paper:'letter',margins:{top:1,bottom:1,left:1.5,right:1},fontSize:12,lineHeight:12,includeTitlePage:true,sceneNums:true,revisionMarks:true,showRevisionLabel:true,pageNumbers:true,dialogueContd:true,characterContd:true,revisionLabel:''},
           productionSettings:{paper:'a4'},
           documentSettings:{fontFamily:'Courier Prime',fontSize:12,lineHeight:12},lastBackup:'',
-          ui:{tipSeen:false,snooze:0,sceneNums:true,contd:true,themeSet:false,paper:'a4',pageBreaks:true,enterCycle:true}};
+          ui:{tipSeen:false,snooze:0,sceneNums:true,contd:true,themeSet:false,paper:'letter',pageBreaks:true,enterCycle:true}};
 }
 function carryUi(st){
   st.theme=state.theme; st.ui.themeSet=state.ui.themeSet; st.ui.paper=state.ui.paper; st.productionSettings.paper=(state.productionSettings&&state.productionSettings.paper)||state.ui.paper; st.ui.pageBreaks=state.ui.pageBreaks;
@@ -2174,10 +2196,10 @@ function mergeState(s){
   b.titlePage.layout=['standard','minimal','production'].indexOf(tp.layout)>=0?tp.layout:'standard';
   const es=s.exportSettings&&typeof s.exportSettings==='object'?s.exportSettings:{};
   const em=es.margins&&typeof es.margins==='object'?es.margins:{};
-  const margin=function(k,d){const n=Number(em[k]);return Math.max(.25,Math.min(2.5,Number.isFinite(n)?n:d));};
+  const margin=function(k,d){const raw=em[k];const n=(raw==null||raw==='')?d:Number(raw);return Math.max(.25,Math.min(2.5,Number.isFinite(n)?n:d));};
   const legacyContd=es.contd!==undefined?es.contd!==false:!(s.ui&&s.ui.contd===false);
-  b.exportSettings={paper:es.paper==='letter'?'letter':(es.paper==='a4'?'a4':(s.ui&&s.ui.paper==='letter'?'letter':'a4')),
-    margins:{top:margin('top',1),bottom:margin('bottom',.875),left:margin('left',1.5),right:margin('right',1)},
+  b.exportSettings={paper:es.paper==='letter'?'letter':(es.paper==='a4'?'a4':(s.ui&&s.ui.paper==='a4'?'a4':'letter')),
+    margins:{top:margin('top',1),bottom:margin('bottom',1),left:margin('left',1.5),right:margin('right',1)},
     fontSize:[11,12,13].indexOf(Number(es.fontSize))>=0?Number(es.fontSize):12,
     lineHeight:[11,12,13,14].indexOf(Number(es.lineHeight))>=0?Number(es.lineHeight):12,
     includeTitlePage:es.includeTitlePage!==false,sceneNums:es.sceneNums!==undefined?es.sceneNums!==false:!(s.ui&&s.ui.sceneNums===false),
@@ -2186,12 +2208,12 @@ function mergeState(s){
     characterContd:es.characterContd!==undefined?es.characterContd!==false:legacyContd,
     revisionLabel:String(es.revisionLabel||'').slice(0,80)};
   const ps=s.productionSettings&&typeof s.productionSettings==='object'?s.productionSettings:{};
-  b.productionSettings={paper:ps.paper==='letter'?'letter':(ps.paper==='a4'?'a4':(s.ui&&s.ui.paper==='letter'?'letter':'a4'))};
+  b.productionSettings={paper:ps.paper==='letter'?'letter':(ps.paper==='a4'?'a4':(s.ui&&s.ui.paper==='a4'?'a4':'letter'))};
   const ds=s.documentSettings&&typeof s.documentSettings==='object'?s.documentSettings:{};
   b.documentSettings={fontFamily:'Courier Prime',fontSize:12,lineHeight:12};
   if(s.ui&&typeof s.ui==='object'){
     b.ui.tipSeen=!!s.ui.tipSeen; b.ui.snooze=Number(s.ui.snooze)||0; b.ui.sceneNums=s.ui.sceneNums!==false; b.ui.contd=s.ui.contd!==false;
-    b.ui.themeSet=themeSet; b.ui.paper=s.ui.paper==='letter'?'letter':'a4'; b.ui.pageBreaks=s.ui.pageBreaks!==false; b.ui.enterCycle=s.ui.enterCycle!==false;
+    b.ui.themeSet=themeSet; b.ui.paper=s.ui.paper==='a4'?'a4':'letter'; b.ui.pageBreaks=s.ui.pageBreaks!==false; b.ui.enterCycle=s.ui.enterCycle!==false;
   }
   return b;
 }
@@ -2754,15 +2776,15 @@ function renderAV(){
   var html='<div class="av-head"><div></div><div>VIDEO / B-ROLL</div><div>AUDIO / VOICEOVER</div></div>';
   if(!segs.length) html+='<p style="padding:1.2rem 0;font-family:var(--ui-font);color:#666">No segments yet — add your first one below.</p>';
   segs.forEach(function(seg,si){
-    html+='<section class="av-seg" data-segid="'+esc(seg.id)+'"><div class="av-seg-bar"><input type="text" data-inp="segTitle" data-s="'+esc(seg.id)+'" value="'+esc(seg.title)+'" placeholder="Segment title" maxlength="120" aria-label="Segment title">'
+    html+='<section class="av-seg" data-segid="'+esc(seg.id)+'"><div class="av-seg-bar"><input type="text" data-inp="segTitle" spellcheck="true" data-s="'+esc(seg.id)+'" value="'+esc(seg.title)+'" placeholder="Segment title" maxlength="120" aria-label="Segment title">'
       +'<button data-act="segUp" data-s="'+esc(seg.id)+'" title="Move up">↑</button><button data-act="segDown" data-s="'+esc(seg.id)+'" title="Move down">↓</button><button data-act="segDel" data-s="'+esc(seg.id)+'" title="Delete segment">✕</button></div>';
     seg.rows.forEach(function(r,ri){
       html+='<div class="av-row" data-rowid="'+esc(r.id)+'"><div class="av-gut"><span>'+(ri+1)+'</span>'
         +'<button data-act="rowUp" data-s="'+esc(seg.id)+'" data-r="'+esc(r.id)+'" title="Move row up">↑</button>'
         +'<button data-act="rowDown" data-s="'+esc(seg.id)+'" data-r="'+esc(r.id)+'" title="Move row down">↓</button>'
         +'<button data-act="rowDel" data-s="'+esc(seg.id)+'" data-r="'+esc(r.id)+'" title="Delete row">✕</button></div>'
-        +'<div class="av-cell l"><textarea data-inp="rowV" data-s="'+esc(seg.id)+'" data-r="'+esc(r.id)+'" rows="3" placeholder="Visual / b-roll…" aria-label="Video">'+esc(r.v)+'</textarea></div>'
-        +'<div class="av-cell"><textarea data-inp="rowA" data-s="'+esc(seg.id)+'" data-r="'+esc(r.id)+'" rows="3" placeholder="Voiceover / audio / SFX…" aria-label="Audio">'+esc(r.a)+'</textarea></div></div>';
+        +'<div class="av-cell l"><textarea data-inp="rowV" spellcheck="true" data-s="'+esc(seg.id)+'" data-r="'+esc(r.id)+'" rows="3" placeholder="Visual / b-roll…" aria-label="Video">'+esc(r.v)+'</textarea></div>'
+        +'<div class="av-cell"><textarea data-inp="rowA" spellcheck="true" data-s="'+esc(seg.id)+'" data-r="'+esc(r.id)+'" rows="3" placeholder="Voiceover / audio / SFX…" aria-label="Audio">'+esc(r.a)+'</textarea></div></div>';
     });
     html+='<div class="av-add"><button data-act="rowAdd" data-s="'+esc(seg.id)+'">+ Add row</button></div></section>';
   });
@@ -2952,7 +2974,15 @@ function fitSheet(){
   const z=Math.min(1.7, Math.max(0.34, fit*pageZoom));
   editor.style.zoom=(Math.abs(z-1)<0.015)?'':String(Math.round(z*1000)/1000);
 }
-function refreshChrome(){stampFormat();renderNav();renderInspector();updateStats();checkBackupNag();markRevisions();refreshPageBreaks();editor.setAttribute('data-blank',(editor.children.length===1&&elText(editor.firstElementChild).trim()==='')?'1':'0');}
+function refreshChrome(){
+  stampFormat();renderNav();renderInspector();updateStats();checkBackupNag();markRevisions();refreshPageBreaks();
+  // Explicitly distinguish structured screenplay labels from prose in the editable page.
+  editor.querySelectorAll('.element').forEach(function(el){
+    const type=el.getAttribute('data-type');
+    el.setAttribute('spellcheck',(['scene-heading','character','transition','act'].indexOf(type)>=0)?'false':'true');
+  });
+  editor.setAttribute('data-blank',(editor.children.length===1&&elText(editor.firstElementChild).trim()==='')?'1':'0');
+}
 
 /* ================= inspector ================= */
 function sceneAssets(d,key,cats){
@@ -3084,8 +3114,8 @@ function renderStoryboard(){
       return '<div class="story-panel"><b style="font-size:.72rem">Shot '+(pi+1)+'</b>'+(img?'<img src="'+esc(img)+'" alt="Storyboard frame" loading="lazy">':'<div class="placeholder">No image yet</div>')
         +'<div class="shot-row"><select data-inp="sbF" data-f="shot" data-k="'+k+'" data-i="'+pi+'" aria-label="Shot size">'+opt(SHOT_TYPES,p.shot)+'</select>'
         +'<select data-inp="sbF" data-f="move" data-k="'+k+'" data-i="'+pi+'" aria-label="Camera movement">'+opt(SHOT_MOVES,p.move)+'</select>'
-        +'<input type="text" data-inp="sbF" data-f="lens" data-k="'+k+'" data-i="'+pi+'" placeholder="Lens" maxlength="30" value="'+esc(p.lens||'')+'" aria-label="Lens"></div>'
-        +'<textarea placeholder="Shot description…" data-inp="sbDesc" data-k="'+k+'" data-i="'+pi+'" aria-label="Shot description">'+esc(p.desc||'')+'</textarea>'
+        +'<input type="text" data-inp="sbF" spellcheck="false" data-f="lens" data-k="'+k+'" data-i="'+pi+'" placeholder="Lens" maxlength="30" value="'+esc(p.lens||'')+'" aria-label="Lens"></div>'
+        +'<textarea placeholder="Shot description…" spellcheck="true" data-inp="sbDesc" data-k="'+k+'" data-i="'+pi+'" aria-label="Shot description">'+esc(p.desc||'')+'</textarea>'
         +'<div class="panel-actions"><button data-act="sbAI" data-k="'+k+'" data-i="'+pi+'">✨ AI sketch (beta)</button><button data-act="sbUpload" data-k="'+k+'" data-i="'+pi+'">⬆ Upload</button><button data-act="sbDel" data-k="'+k+'" data-i="'+pi+'" aria-label="Delete panel">✕</button></div></div>';
     }).join('');
     return '<div class="storyboard-scene"><h3>'+(si+1)+'. '+esc(s.text)+'</h3><div class="panel-grid">'+panels+'</div><button class="add-panel-btn" data-act="sbAdd" data-k="'+k+'">+ Add shot / panel</button></div>';
@@ -3103,7 +3133,7 @@ function renderCharacters(){
     const c=state.characters[name]; const lines=d.characters[name]?d.characters[name].count:0; const av=safeImg(c.avatar);
     const scenes=d.scenes.filter(function(s){return d.cast[s.key]&&d.cast[s.key].has(name);}).map(function(s){return '#'+s.n;}).join(', ');
     const f=function(field,label,val,tag){
-      return '<div class="field-group"><span class="field-label">'+label+'</span>'+(tag==='ta'?'<textarea data-inp="charF" data-n="'+esc(name)+'" data-f="'+field+'">'+esc(val||'')+'</textarea>':'<input type="text" data-inp="charF" data-n="'+esc(name)+'" data-f="'+field+'" value="'+esc(val||'')+'" maxlength="80">')+'</div>';
+      return '<div class="field-group"><span class="field-label">'+label+'</span>'+(tag==='ta'?'<textarea spellcheck="true" data-inp="charF" data-n="'+esc(name)+'" data-f="'+field+'">'+esc(val||'')+'</textarea>':'<input type="text" spellcheck="true" data-inp="charF" data-n="'+esc(name)+'" data-f="'+field+'" value="'+esc(val||'')+'" maxlength="80">')+'</div>';
     };
     return '<div class="char-card"><div class="char-head"><button class="av" data-act="charAvatar" data-n="'+esc(name)+'" title="Add a photo">'+(av?'<img src="'+esc(av)+'" alt="">':esc(name.charAt(0)))+'</button>'
       +'<div><div class="char-name">'+esc(name)+'</div><div class="char-sub">'+(lines?lines+' dialogue lines':'added manually')+(scenes?' · scenes '+esc(scenes):'')+'</div></div></div>'
@@ -3136,8 +3166,8 @@ function renderLocations(){
     const scenes=item.scenes.map(function(s){return '#'+s.n;}).join(', ')||'Not yet linked to a screenplay scene';
     const field=function(f,label,value,area){
       return '<div class="field-group"><span class="field-label">'+label+'</span>'+
-        (area?'<textarea data-inp="locF" data-k="'+esc(key)+'" data-f="'+f+'" placeholder="'+label+'">'+esc(value||'')+'</textarea>':
-        '<input type="text" data-inp="locF" data-k="'+esc(key)+'" data-f="'+f+'" value="'+esc(value||'')+'" placeholder="'+label+'" maxlength="300">')+'</div>';
+        (area?'<textarea spellcheck="true" data-inp="locF" data-k="'+esc(key)+'" data-f="'+f+'" placeholder="'+label+'">'+esc(value||'')+'</textarea>':
+        '<input type="text" spellcheck="true" data-inp="locF" data-k="'+esc(key)+'" data-f="'+f+'" value="'+esc(value||'')+'" placeholder="'+label+'" maxlength="300">')+'</div>';
     };
     return '<div class="location-card"><div class="location-head"><div><div class="location-name">📍 '+esc(item.name)+'</div><div class="location-scenes">Scenes: '+esc(scenes)+'</div></div>'+
       (meta.manual?'<button class="danger" data-act="locationDel" data-k="'+esc(key)+'">Remove</button>':'<span class="paper-badge">Script location</span>')+'</div>'+
@@ -3203,14 +3233,14 @@ function productionPaper(){return state.productionSettings&&state.productionSett
 function pdfOpts(){
   const es=state.exportSettings||{};
   const revision=String(es.revisionLabel||'').trim()||revLabelText();
-  return {paper:es.paper||'a4',margins:es.margins||{},fontSize:es.fontSize||12,lineHeight:es.lineHeight||12,
+  return {paper:es.paper||'letter',margins:es.margins||{},fontSize:es.fontSize||12,lineHeight:es.lineHeight||12,
     sceneNums:es.sceneNums!==false,dialogueContd:es.dialogueContd!==false,characterContd:es.characterContd!==false,
     revisionMarks:es.revisionMarks!==false,showRevisionLabel:es.showRevisionLabel!==false,pageNumbers:es.pageNumbers!==false,
     revLabel:es.showRevisionLabel===false?'':revision,includeTitlePage:es.includeTitlePage!==false,titlePage:state.titlePage||{}};
 }
 function exportSettingsValues(){
   const num=function(id,fallback){const v=Number($(id).value);return Number.isFinite(v)?Math.max(.25,Math.min(2.5,v)):fallback;};
-  return {paper:$('exPaper').value==='letter'?'letter':'a4',margins:{top:num('exMarginTop',1),bottom:num('exMarginBottom',.875),left:num('exMarginLeft',1.5),right:num('exMarginRight',1)},
+  return {paper:$('exPaper').value==='letter'?'letter':'a4',margins:{top:num('exMarginTop',1),bottom:num('exMarginBottom',1),left:num('exMarginLeft',1.5),right:num('exMarginRight',1)},
     fontSize:Number($('exFontSize').value)||12,lineHeight:Number($('exLineHeight').value)||12,
     includeTitlePage:$('exTitlePage').checked,sceneNums:$('exSceneNums').checked,pageNumbers:$('exPageNums').checked,
     showRevisionLabel:$('exRevisionLabel').checked,revisionMarks:$('exRevisionMarks').checked,
@@ -3231,8 +3261,8 @@ function renderExportPreview(){
 }
 function openExportSettings(){
   const es=state.exportSettings||{}; const m=es.margins||{};
-  $('exPaper').value=es.paper||'a4'; $('exFontSize').value=String(es.fontSize||12); $('exLineHeight').value=String(es.lineHeight||12);
-  $('exMarginTop').value=m.top==null?1:m.top; $('exMarginBottom').value=m.bottom == null ? 0.875 : m.bottom;
+  $('exPaper').value=es.paper||'letter'; $('exFontSize').value=String(es.fontSize||12); $('exLineHeight').value=String(es.lineHeight||12);
+  $('exMarginTop').value=m.top==null?1:m.top; $('exMarginBottom').value=m.bottom == null ? 1 : m.bottom;
   $('exMarginLeft').value=m.left==null?1.5:m.left; $('exMarginRight').value=m.right==null?1:m.right;
   $('exTitlePage').checked=es.includeTitlePage!==false; $('exSceneNums').checked=es.sceneNums!==false;
   $('exPageNums').checked=es.pageNumbers!==false; $('exRevisionLabel').checked=es.showRevisionLabel!==false;
@@ -3341,8 +3371,8 @@ window.addEventListener('beforeprint',function(){
   const host=$('printTitlePage'), es=state.exportSettings||{}, m=es.margins||{};
   host.hidden=!(state.mode==='screenplay'&&currentTab==='write'&&es.includeTitlePage!==false);
   let pageStyle=$('scriptCraftPrintPageStyle'); if(!pageStyle){pageStyle=document.createElement('style');pageStyle.id='scriptCraftPrintPageStyle';document.head.appendChild(pageStyle);}
-  const margins=(m.top==null?1:m.top)+'in '+(m.right==null?1:m.right)+'in '+(m.bottom==null?0.875:m.bottom)+'in '+(m.left==null?1.5:m.left)+'in';
-  const pageSize=es.paper==='letter'?'letter':'A4';
+  const margins=(m.top==null?1:m.top)+'in '+(m.right==null?1:m.right)+'in '+(m.bottom==null?1:m.bottom)+'in '+(m.left==null?1.5:m.left)+'in';
+  const pageSize=es.paper==='a4'?'A4':'letter';
   const pageCounter=(es.pageNumbers===false)?'none':'counter(page) "."';
   pageStyle.textContent='@media print{@page{size:'+pageSize+';margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}}@page a4sheet{size:A4;margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}}@page:first{@top-right{content:none}}}';
 });
@@ -4066,7 +4096,7 @@ function renderOutline(){
     if(o.type==='act'){html+='</div><h3 class="act-head">'+esc(o.text)+'</h3><div class="card-grid">';return;}
     const cast=Array.from(d.cast[o.key]||[]).slice(0,4).join(', '), k=esc(o.key);
     html+='<div class="idx-card '+stripClass(o.text)+'"><div class="idx-top"><b>'+o.n+'</b><span>'+esc(o.text)+'</span></div>'
-      +'<textarea data-inp="synopsis" data-k="'+k+'" maxlength="600" placeholder="What happens in this scene?" aria-label="Scene summary">'+esc(String(state.synopsis[o.key]||''))+'</textarea>'
+      +'<textarea spellcheck="true" data-inp="synopsis" data-k="'+k+'" maxlength="600" placeholder="What happens in this scene?" aria-label="Scene summary">'+esc(String(state.synopsis[o.key]||''))+'</textarea>'
       +'<div class="idx-foot"><span>'+esc(cast)+'</span><span><button data-act="sceneUp" data-k="'+k+'" title="Move scene earlier" aria-label="Move earlier">↑</button> <button data-act="sceneDown" data-k="'+k+'" title="Move scene later" aria-label="Move later">↓</button> <button data-act="jump" data-k="'+k+'">Open</button></span></div></div>';
   });
   body.innerHTML=html+'</div>';
