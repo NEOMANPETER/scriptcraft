@@ -3414,12 +3414,12 @@ function refreshAll(){
   renderPrintTitlePage();
 }
 
-async function openProjectText(text,name){
+async function openProjectText(text,name,skipConfirm){
   const isFdx=/\.fdx$/i.test(name), isFountain=/\.(fountain|txt)$/i.test(name);
   var obj=null;
   if(!isFdx&&!isFountain){try{obj=JSON.parse(text,function(k,v){return k==='__proto__'?undefined:v;});}catch(e){obj=null;}}
   if(obj&&typeof obj==='object'&&(Array.isArray(obj.doc)||typeof obj.content==='string')){
-    if(!confirm('Open "'+name+'"? This replaces the project on screen (save it first if you need it).')) return;
+    if(!skipConfirm&&!confirm('Open "'+name+'"? This replaces the project on screen (save it first if you need it).')) return;
     const doc=Array.isArray(obj.doc)?cleanDoc(obj.doc):docFromHTML(obj.content);
     const st=mergeState(obj.state); st.theme=state.theme; st.ui.themeSet=state.ui.themeSet; st.ui.tipSeen=true; st.lastBackup=new Date().toISOString(); state=st;
     loadDoc(doc); scriptTitle.value=typeof obj.title==='string'?obj.title.slice(0,120):'UNTITLED';
@@ -4311,7 +4311,19 @@ async function loadScript(){
   if(!mqMobile.matches && $('homeScreen').hidden){const f0=editor.firstElementChild;if(f0) focusAtStart(f0);}
   requestAnimationFrame(fitSheet);
 }
-window.addEventListener('DOMContentLoaded',loadScript);
+function setupFileLaunch(){
+  if(!('launchQueue' in window)) return;
+  window.launchQueue.setConsumer(async function(params){
+    if(!params||!params.files||!params.files.length) return;
+    try{
+      const f=await params.files[0].getFile();
+      if(f.size>25*1024*1024){toast('That file is too large');return;}
+      if(dirty) await saveScript();
+      await openProjectText(await f.text(),f.name,true);
+    }catch(err){console.error(err);toast('Could not open that file');}
+  });
+}
+window.addEventListener('DOMContentLoaded',function(){loadScript().then(setupFileLaunch);});
 window.addEventListener('resize',function(){clearTimeout(window.__fitT);window.__fitT=setTimeout(fitSheet,60);});
 })();
 </script>

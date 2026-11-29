@@ -2,7 +2,7 @@
 // Everything the app needs (including PDF export, which is built into index.html)
 // is cached on the first visit. Your scripts live in the browser's own storage,
 // not in this cache.
-const CACHE = 'scriptcraft-v3-9-0-stage7';
+const CACHE = 'scriptcraft-v3-9-1';
 const SHELL = [
   './',
   './index.html',
@@ -18,7 +18,10 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/maskable-192.png',
   './icons/maskable-512.png',
-  './icons/mark-128.png'
+  './icons/mark-128.png',
+  './icons/file-256.png',
+  './icons/file-512.png',
+  './icons/file-icon.ico'
 ];
 
 self.addEventListener('install', (event) => {
