@@ -266,6 +266,14 @@ table.sched-table th{color:var(--text-dim);font-weight:600;font-size:.7rem;text-
 .manual-add-row input{flex:1;min-width:180px}
 .subhead{margin:1.6rem 0 .8rem;font-size:.9rem;font-weight:700}
 
+.location-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.8rem}
+.location-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.7rem}
+.location-name{font-weight:700;font-size:.9rem;word-break:break-word}
+.location-scenes{font-size:.72rem;color:var(--text-dim);margin-top:.2rem}
+.location-card textarea{width:100%;min-height:48px;resize:vertical;margin-bottom:.4rem}
+.location-card input[type=text]{width:100%}
+.location-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.55rem}
+.location-fields .field-group{min-width:0}
 dialog{background:var(--panel);color:var(--text-main);border:1px solid var(--border);border-radius:14px;padding:1.3rem;max-width:min(92vw,560px);max-height:86vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h3{margin-bottom:.6rem}
@@ -425,7 +433,7 @@ body.kb nav.tabs{display:none}
     </div>
     <div class="home-section-head"><div><h2>Project Dashboard</h2><div class="home-dashboard-count" id="homeProjectCount">Your projects on this device</div></div><button type="button" data-act="recentProjects">View all projects</button></div>
     <div class="home-recent" id="homeRecentList"><div class="home-empty">Loading your projects…</div></div>
-    <div class="home-footer"><span>Works offline · Your projects are saved on this device</span><span id="homeVersion">ScriptCraft v3.6.0</span></div>
+    <div class="home-footer"><span>Works offline · Your projects are saved on this device</span><span id="homeVersion">ScriptCraft v3.7.0</span></div>
   </div>
 </section>
 
@@ -521,6 +529,7 @@ body.kb nav.tabs{display:none}
           <button data-act="tab" data-t="schedule">Shoot schedule</button>
           <button data-act="tab" data-t="storyboard">Storyboard</button>
           <button data-act="tab" data-t="characters">Characters</button>
+          <button data-act="tab" data-t="locations">Locations</button>
           <button data-act="tab" data-t="props">Props, sets &amp; gear</button>
           <hr>
           <button data-act="openCallSheetModal">Call sheet generator…</button>
@@ -579,6 +588,7 @@ body.kb nav.tabs{display:none}
   <button class="tab" data-act="tab" data-t="storyboard"><span class="ti">🎬</span><span class="tl">Storyboard</span></button>
   <button class="tab" data-act="tab" data-t="characters"><span class="ti">🧑</span><span class="tl">Characters</span></button>
   <button class="tab" data-act="tab" data-t="props"><span class="ti">📦</span><span class="tl">Props &amp; Sets</span></button>
+  <button class="tab" data-act="tab" data-t="locations"><span class="ti">📍</span><span class="tl">Locations</span></button>
 </nav>
 
 <div class="app-body">
@@ -653,11 +663,13 @@ body.kb nav.tabs{display:none}
 
   <div class="tab-panel" id="tab-schedule">
     <div class="panel-wrap">
-      <div class="panel-header"><h2>Shoot Schedule</h2><div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><label style="font-size:.72rem;color:var(--text-dim)">Scenes per day <input type="number" id="autoPer" min="1" max="30" value="4" style="width:56px"></label><button data-act="autoSchedule">⚙ Auto-schedule by location</button><button data-act="pdfDood">📄 Day-out-of-days PDF</button><button data-act="resync">↻ Sync from script</button></div></div>
+      <div class="panel-header"><h2>Shoot Schedule</h2><div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><label style="font-size:.72rem;color:var(--text-dim)">Scenes per day <input type="number" id="autoPer" min="1" max="30" value="4" style="width:56px"></label><button data-act="autoSchedule">⚙ Auto-schedule by location</button><button data-act="pdfDood">📄 Day-out-of-days PDF</button><button data-act="reportCast">Cast report</button><button data-act="reportLocations">Location report</button><button data-act="reportReadiness">Readiness report</button><button data-act="reportEquipment">Items report</button><button data-act="resync">↻ Sync from script</button></div></div>
       <div class="legend"><span><i style="background:#cfd3dc"></i>Interior day</span><span><i style="background:#f3d35b"></i>Exterior day</span><span><i style="background:#5b8def"></i>Interior night</span><span><i style="background:#4bbf7a"></i>Exterior night</span></div>
       <p class="panel-help">Assign each scene (and A/V segment) to a shoot day and mark it Shot once it's in the can. Marking a scene Shot automatically checks off its props and set items in the Props &amp; Sets tab.</p>
+      <div id="productionOverview" class="panel-help"></div>
       <div id="scheduleBody"></div>
       <div class="day-groups" id="dayGroups"></div>
+      <section class="production-requirements" style="margin-top:1.5rem;border-top:1px solid var(--line);padding-top:1rem"><div class="panel-header"><h3>Additional Production Requirements</h3><button data-act="productionItemAdd">+ Add requirement</button></div><p class="panel-help">Track extras, effects, vehicles, animals, stunts, special equipment and other needs without editing screenplay text.</p><div id="productionItemsBody"></div></section>
     </div>
   </div>
 
@@ -696,6 +708,19 @@ body.kb nav.tabs{display:none}
       </div>
       <h3 class="subhead">Production gear (from tags and the Inspector)</h3>
       <div class="prop-cols" id="gearColsBody"></div>
+    </div>
+  </div>
+
+  <!-- LOCATIONS — v3.7 -->
+  <div class="tab-panel" id="tab-locations">
+    <div class="panel-wrap">
+      <div class="panel-header"><h2>Location Management</h2><button data-act="resync">↻ Sync from script</button></div>
+      <p class="panel-help">Locations are detected from screenplay scene headings. Add production details, addresses, access arrangements and permit notes; scene links update automatically as your script changes.</p>
+      <div id="locationsBody"></div>
+      <div class="manual-add-row">
+        <input type="text" id="manualLocationInput" placeholder="Add a location…" maxlength="100">
+        <button data-act="locationAdd">+ Add location</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1602,16 +1627,16 @@ const editor=$('editor'), avRoot=$('avEditor'), scriptTitle=$('scriptTitle');
 const STORAGE_KEY='screenplay:main';
 const RECENT_KEY='scriptcraft:recent-projects';
 let currentProjectId='';
-const APP_VERSION='3.6.0';
+const APP_VERSION='3.8.0';
 // To receive feedback directly, add your WhatsApp number (country code, digits only, e.g. '2348012345678') and/or an email.
 // Until then the "Send feedback" button copies a short technical report (no script content) for the tester to paste to you.
 const FEEDBACK={whatsapp:'',email:''};
 const TYPES=['scene-heading','action','character','parenthetical','dialogue','transition','act'];
 const TYPE_LABEL={'scene-heading':'Scene Heading','action':'Action','character':'Character','parenthetical':'Parenthetical','dialogue':'Dialogue','transition':'Transition','act':'Act Break'};
-const CATS=['prop','set','wardrobe','camera','lens','light','gear'];
+const CATS=['prop','set','wardrobe','camera','lens','light','gear','extras','sfx','practical','vehicles','animals','stunts','special-equipment','other'];
 const CORE=['prop','set','wardrobe'];
-const CAT_ICON={camera:'🎥',lens:'🔍',light:'💡',gear:'🎙',wardrobe:'👗',prop:'📦',set:'🏠'};
-const CAT_LABEL={prop:'Prop',set:'Set',wardrobe:'Wardrobe',camera:'Camera',lens:'Lens',light:'Light',gear:'Gear'};
+const CAT_ICON={camera:'🎥',lens:'🔍',light:'💡',gear:'🎙',wardrobe:'👗',prop:'📦',set:'🏠',extras:'👥',sfx:'✨',practical:'🎭',vehicles:'🚗',animals:'🐾',stunts:'🤸', 'special-equipment':'🧰',other:'📋'};
+const CAT_LABEL={prop:'Prop',set:'Set',wardrobe:'Wardrobe',camera:'Camera',lens:'Lens',light:'Light',gear:'Gear',extras:'Extras',sfx:'Special effects',practical:'Practical effects',vehicles:'Vehicles',animals:'Animals',stunts:'Stunts / safety','special-equipment':'Special equipment',other:'Other'};
 const PRESETS={
   camera:['Arri Alexa 35','Arri Alexa Mini LF','RED Komodo','Sony FX6','Sony FX3','Blackmagic Pocket 6K','Canon C70','Panasonic S1H'],
   lens:['24mm Prime','35mm Prime','50mm Prime','85mm Prime','24-70mm Zoom','70-200mm Zoom'],
@@ -1623,7 +1648,8 @@ const SEC=[
   {id:'cam',title:'Cameras & Lenses',icon:'🎥',cats:['camera','lens'],labels:{camera:'Camera body',lens:'Lens'}},
   {id:'light',title:'Lighting & Grip',icon:'💡',cats:['light'],labels:{light:'Lighting / grip'}},
   {id:'wp',title:'Wardrobe, Props & Cast',icon:'🎭',cats:['wardrobe','prop','set'],labels:{wardrobe:'Wardrobe',prop:'Prop',set:'Set dressing'}},
-  {id:'gear',title:'Gear & Audio Index',icon:'🎙',cats:['gear'],labels:{gear:'Gear / audio'}}
+  {id:'gear',title:'Gear & Audio Index',icon:'🎙',cats:['gear'],labels:{gear:'Gear / audio'}},
+  {id:'special',title:'Additional Production Requirements',icon:'🧰',cats:['extras','sfx','practical','vehicles','animals','stunts','special-equipment','other'],labels:{extras:'Extras / background',sfx:'Special effects',practical:'Practical effects',vehicles:'Vehicles / transport',animals:'Animals',stunts:'Stunts / safety','special-equipment':'Special equipment',other:'Other requirement'}}
 ];
 
 const uid=function(){return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);};
@@ -1863,7 +1889,8 @@ function emptySeg(){return {id:uid(),title:'Segment 1',rows:[{id:uid(),v:'',a:''
 
 function defaultState(sample){
   return {theme:'light',mode:'screenplay',author:'',company:'',rev:'white',revBase:null,callSheet:{callTime:'',location:'',weather:'',hospital:''},
-          schedule:{},storyboard:{},characters:{},propsMeta:{},assets:[],checks:{},synopsis:{},av:{segments:[]},lastBackup:'',
+          schedule:{},storyboard:{},characters:{},locations:{},propsMeta:{},assets:[],checks:{},synopsis:{},av:{segments:[]},
+          breakdownMeta:{},productionItems:[],productionTasks:{},scenePlanning:{},lastBackup:'',
           ui:{tipSeen:false,snooze:0,sceneNums:true,contd:true,themeSet:false,paper:'a4',pageBreaks:true,enterCycle:true}};
 }
 function carryUi(st){
@@ -1891,7 +1918,10 @@ function mergeState(s){
   if(['white','blue','pink','yellow','green'].indexOf(s.rev)>=0) b.rev=s.rev;
   if(b.rev!=='white'&&s.revBase&&typeof s.revBase==='object'&&!Array.isArray(s.revBase)) b.revBase=s.revBase;
   if(s.callSheet&&typeof s.callSheet==='object'){['callTime','location','weather','hospital'].forEach(function(k){if(typeof s.callSheet[k]==='string') b.callSheet[k]=s.callSheet[k].slice(0,160);});}
-  ['schedule','storyboard','characters','propsMeta','checks','synopsis'].forEach(function(k){if(s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])) b[k]=s[k];});
+  ['schedule','storyboard','characters','locations','propsMeta','checks','synopsis','breakdownMeta','productionTasks','scenePlanning'].forEach(function(k){if(s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])) b[k]=s[k];});
+  if(Array.isArray(s.productionItems)) b.productionItems=s.productionItems.filter(function(x){return x&&typeof x==='object';}).map(function(x){return {id:String(x.id||uid()).slice(0,40),name:String(x.name||'').slice(0,160),category:['extras','sfx','practical','vehicles','animals','stunts','special-equipment','other'].indexOf(x.category)>=0?x.category:'other',scenes:Array.isArray(x.scenes)?x.scenes.filter(function(k){return typeof k==='string';}).slice(0,500):[],source:x.source==='auto'?'auto':'manual',status:['pending','in-progress','ready','unavailable'].indexOf(x.status)>=0?x.status:'pending',owner:String(x.owner||'').slice(0,120),notes:String(x.notes||'').slice(0,2000)};});
+  Object.keys(b.schedule).forEach(function(k){var x=b.schedule[k];if(!x||typeof x!=='object') {b.schedule[k]={day:1,status:'planned'};return;}x.day=Math.max(1,Number(x.day)||1);x.status=x.status==='shot'?'shot':(['preparing','ready'].indexOf(x.status)>=0?x.status:'planned');});
+  Object.keys(b.scenePlanning).forEach(function(k){var x=b.scenePlanning[k];if(!x||typeof x!=='object'){delete b.scenePlanning[k];return;}['duration','start','finish','date','location','notes'].forEach(function(f){x[f]=String(x[f]||'').slice(0, f==='notes'?2000:160);});x.priority=['low','normal','high','urgent'].indexOf(x.priority)>=0?x.priority:'normal';});
   if(Array.isArray(s.assets)) b.assets=s.assets.filter(function(a){return a&&typeof a==='object';}).map(cleanAsset);
   if(s.av&&Array.isArray(s.av.segments)) b.av.segments=s.av.segments.filter(function(x){return x&&typeof x==='object';}).map(cleanSeg);
   if(s.ui&&typeof s.ui==='object'){
@@ -1986,11 +2016,11 @@ function loadDoc(arr){
 /* ================= analysis ================= */
 let DATA=null;
 function getData(){return DATA||(DATA=collectScriptData());}
-const TAGRE=/\[(prop|set|wardrobe|camera|lens|light|gear|note):\s*([^\]]+)\]/gi;
+const TAGRE=/\[(prop|set|wardrobe|camera|lens|light|gear|note|extras?|sfx|practical|vehicles?|animals?|stunts?|special-equipment|other):\s*([^\]]+)\]/gi;
 function scanTags(text,sceneKey,idx,items,notes){
   TAGRE.lastIndex=0; var m;
   while((m=TAGRE.exec(text))){
-    const cat=m[1].toLowerCase(), raw=m[2].trim(); if(!raw) continue;
+    const rawCat=m[1].toLowerCase(),cat=({'extra':'extras','vehicle':'vehicles','animal':'animals','stunt':'stunts'}[rawCat]||rawCat), raw=m[2].trim(); if(!raw) continue;
     if(cat==='note'){ if(sceneKey){(notes[sceneKey]=notes[sceneKey]||[]).push(raw);} continue; }
     const key=K(CORE.indexOf(cat)>=0?raw.toLowerCase():cat+'::'+raw.toLowerCase());
     if(!items[key]) items[key]={text:raw,category:cat,scenes:new Set(),idx:idx};
@@ -2062,6 +2092,7 @@ function renderTab(name){
   if(name==='storyboard') renderStoryboard();
   if(name==='characters') renderCharacters();
   if(name==='props'){renderPropsSets();renderGear();}
+  if(name==='locations') renderLocations();
 }
 function closeMenus(){
   document.querySelectorAll('.dropdown-menu').forEach(function(el){el.hidden=true;});
@@ -2711,6 +2742,36 @@ function renderInspector(){
 
 /* ================= SCHEDULE ================= */
 
+const PRODUCTION_CATS=[['extras','Extras / background performers'],['sfx','Special effects'],['practical','Practical effects'],['vehicles','Vehicles / transport'],['animals','Animals'],['stunts','Stunts / safety'],['special-equipment','Special equipment'],['other','Other']];
+function sceneLocationValue(s){const p=state.scenePlanning[s.key]||{},raw=String(p.location||sceneLoc(s.text)||'').trim(),clean=raw.replace(/^[-–—]\s*/,'').trim();return (!clean||/^(DAY|NIGHT|MORNING|AFTERNOON|EVENING|DAWN|DUSK|CONTINUOUS|TBD|TBC|UNKNOWN|N\/?A|NONE|UNSPECIFIED)$/i.test(clean))?'':clean;}
+function sceneReadiness(d,s){
+  const reasons=[], cast=Array.from(d.cast[s.key]||[]), plan=state.scenePlanning[s.key]||{};
+  if(s.kind!=='av'&&!sceneLocationValue(s)) reasons.push('Location is missing');
+  cast.forEach(function(n){const c=state.characters[n]||{};if(!c.actor) reasons.push('Cast assignment missing: '+n);});
+  (state.productionItems||[]).filter(function(x){return x.scenes.indexOf(s.key)>=0;}).forEach(function(x){if(x.status!=='ready') reasons.push(x.name+' · '+x.status.replace('-',' '));});
+  Object.keys(d.items).forEach(function(k){const x=d.items[k];if(!x.scenes.has(s.key))return;if(PRODUCTION_CATS.some(function(c){return c[0]===x.category;})){const st=(state.productionTasks[k]||{}).status||'pending';if(st!=='ready')reasons.push(x.text+' · '+st.replace('-',' '));}else if(!state.checks[k])reasons.push(x.text+' · pending');});
+  (state.assets||[]).filter(function(a){return (a.scenes||[]).indexOf(s.key)>=0&&!a.done;}).forEach(function(a){reasons.push(a.name+' · pending');});
+  if(s.kind!=='av') {const locKey=locationKey(sceneLocationValue(s)),loc=state.locations[locKey]||{};if(loc.permits&&/required|pending|not obtained/i.test(loc.permits)) reasons.push('Location permissions need attention');if(loc.access&&/pending|confirm|unknown/i.test(loc.access)) reasons.push('Location access needs confirmation');}
+  return reasons;
+}
+function renderProductionItems(d){
+  const root=$('productionItemsBody');if(!root)return;
+  const manual=state.productionItems||[],auto=Object.keys(d.items).map(function(k){const x=d.items[k];return PRODUCTION_CATS.some(function(c){return c[0]===x.category;})?{id:'auto:'+k,taskKey:k,name:x.text,category:x.category,scenes:Array.from(x.scenes),source:'auto',status:(state.productionTasks[k]||{}).status||'pending',owner:(state.productionTasks[k]||{}).owner||'',notes:(state.productionTasks[k]||{}).notes||''}:null;}).filter(Boolean),rows=auto.concat(manual);
+  if(!rows.length){root.innerHTML='<div class="empty-hint">No additional requirements yet. Add [extras:], [sfx:], [vehicle:], [animal:], [stunt:] or [special-equipment:] tags in the script, or add a manual requirement.</div>';return;}
+  root.innerHTML=rows.map(function(x){const scenes=x.scenes.map(function(k){return sceneTag(d,k);}).join(', ')||'Unassigned';return '<article class="prop-card" style="margin:.5rem 0;padding:.7rem"><div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><strong>'+esc(x.name)+'</strong><span class="paper-badge">'+esc((PRODUCTION_CATS.filter(function(c){return c[0]===x.category;})[0]||['','Other'])[1])+'</span><span class="paper-badge">'+(x.source==='auto'?'Auto':'Manual')+'</span><span style="margin-left:auto"></span>'+(x.source==='auto'?'<span class="paper-badge">From screenplay tag</span>':'<button data-act="productionItemEdit" data-id="'+esc(x.id)+'">Edit</button><button class="danger" data-act="productionItemDel" data-id="'+esc(x.id)+'">Remove</button>')+'</div><div class="panel-help">Scenes: '+esc(scenes)+'</div>'+(x.source==='auto'?'<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"><select data-chg="productionTaskStatus" data-k="'+esc(x.taskKey)+'"><option value="pending"'+(x.status==='pending'?' selected':'')+'>Pending</option><option value="in-progress"'+(x.status==='in-progress'?' selected':'')+'>In progress</option><option value="ready"'+(x.status==='ready'?' selected':'')+'>Ready</option><option value="unavailable"'+(x.status==='unavailable'?' selected':'')+'>Unavailable</option></select><input placeholder="Owner / department" value="'+esc(x.owner)+'" data-inp="productionTaskField" data-k="'+esc(x.taskKey)+'" data-f="owner"><input placeholder="Notes" value="'+esc(x.notes)+'" data-inp="productionTaskField" data-k="'+esc(x.taskKey)+'" data-f="notes" style="flex:1;min-width:140px"></div>':'<div class="panel-help">'+esc(x.status)+' · '+esc(x.owner||'No owner')+(x.notes?' · '+esc(x.notes):'')+'</div>')+'</article>';}).join('');
+}
+function addProductionItem(existing){
+  const d=getData(), x=existing||{id:uid(),name:'',category:'other',scenes:[],source:'manual',status:'pending',owner:'',notes:''};
+  const name=prompt('Requirement name:',x.name||'');if(name===null)return;if(!name.trim()){toast('Enter a requirement name');return;}
+  const catText=PRODUCTION_CATS.map(function(c,i){return (i+1)+'. '+c[1];}).join('\n');const cat=prompt('Category number:\n'+catText,String(Math.max(1,PRODUCTION_CATS.findIndex(function(c){return c[0]===x.category;})+1)));if(cat===null)return;const c=PRODUCTION_CATS[Math.max(0,Math.min(7,(parseInt(cat,10)||8)-1))];
+  const sceneChoices=d.scenes.map(function(s){return s.n+': '+s.text;}).join('\n');const assoc=prompt('Scene numbers (comma-separated), or leave blank for unassigned:\n'+sceneChoices,x.scenes.map(function(k){const s=sceneByKey(d,k);return s?s.n:'';}).filter(Boolean).join(','));if(assoc===null)return;
+  const sceneKeys=String(assoc).split(',').map(function(v){const n=parseInt(v.trim(),10),s=d.scenes.filter(function(z){return z.n===n;})[0];return s?s.key:null;}).filter(Boolean);
+  const status=prompt('Preparation status: pending, in-progress, ready, unavailable',x.status||'pending');if(status===null)return;
+  const owner=prompt('Responsible person / department (optional):',x.owner||'');if(owner===null)return;
+  const notes=prompt('Requirement notes (optional):',x.notes||'');if(notes===null)return;
+  x.name=name.trim().slice(0,160);x.category=c[0];x.scenes=sceneKeys;x.status=['pending','in-progress','ready','unavailable'].indexOf(status.trim())>=0?status.trim():'pending';x.owner=owner.slice(0,120);x.notes=notes.slice(0,2000);x.source='manual';
+  if(!state.productionItems)state.productionItems=[];if(!existing)state.productionItems.push(x);scheduleSave();renderSchedule();
+}
 function renderSchedule(){
   const d=getData(), body=$('scheduleBody');
   if(!d.scenes.length){body.innerHTML='<div class="empty-hint">Write some scenes (or A/V segments) first, then come back here to schedule them.</div>';$('dayGroups').innerHTML='';return;}
@@ -2718,21 +2779,23 @@ function renderSchedule(){
   const days={};
   d.scenes.forEach(function(s,i){const sc=state.schedule[s.key],dy=num(sc.day);(days[dy]=days[dy]||[]).push({s:s,i:i,sc:sc});});
   var html='';
+  const total=d.scenes.length, assigned=d.scenes.filter(function(s){return state.schedule[s.key]&&num(state.schedule[s.key].day)>0;}).length, ready=d.scenes.filter(function(s){return sceneReadiness(d,s).length===0;}).length, preparing=d.scenes.filter(function(s){return state.schedule[s.key]&&state.schedule[s.key].status==='preparing';}).length, shot=d.scenes.filter(function(s){return state.schedule[s.key]&&state.schedule[s.key].status==='shot';}).length, awaiting=total-ready, open=(state.productionItems||[]).filter(function(x){return x.status==='pending'||x.status==='in-progress';}).length+Object.keys(d.items).filter(function(k){const x=d.items[k];return PRODUCTION_CATS.some(function(c){return c[0]===x.category;})?['pending','in-progress'].indexOf((state.productionTasks[k]||{}).status||'pending')>=0:!state.checks[k];}).length+(state.assets||[]).filter(function(a){return !a.done;}).length, unavailable=(state.productionItems||[]).filter(function(x){return x.status==='unavailable';}).length+Object.keys(d.items).filter(function(k){return PRODUCTION_CATS.some(function(c){return c[0]===d.items[k].category;})&&(state.productionTasks[k]||{}).status==='unavailable';}).length, completed=(state.productionItems||[]).filter(function(x){return x.status==='ready';}).length+Object.keys(d.items).filter(function(k){const x=d.items[k];return PRODUCTION_CATS.some(function(c){return c[0]===x.category;})?(state.productionTasks[k]||{}).status==='ready':!!state.checks[k];}).length+(state.assets||[]).filter(function(a){return a.done;}).length;
+  $('productionOverview').innerHTML='<strong>Production overview</strong> · '+total+' scenes · '+assigned+' scheduled · '+(total-assigned)+' unscheduled · '+ready+' ready · '+preparing+' preparing · '+awaiting+' awaiting information · '+shot+' shot · '+Object.keys(days).length+' shoot days · '+open+' outstanding items · '+unavailable+' unavailable · '+completed+' completed';
   Object.keys(days).map(Number).sort(function(a,b){return a-b;}).forEach(function(dy){
     const list=days[dy], shot=list.filter(function(it){return it.sc.status==='shot';}).length;
     html+='<div class="day-head"><b>Day '+dy+'</b><span>'+list.length+(list.length===1?' scene':' scenes')+' · '+shot+' shot</span></div>';
     list.forEach(function(it){
-      const s=it.s, k=esc(s.key), isShot=it.sc.status==='shot', cast=Array.from(d.cast[s.key]||[]).join(', ');
+      const s=it.s, k=esc(s.key), cast=Array.from(d.cast[s.key]||[]).join(', '), planning=state.scenePlanning[s.key]||{}, reasons=sceneReadiness(d,s), status=it.sc.status||'planned';
       html+='<div class="strip '+(s.kind==='av'?'st-other':stripClass(s.text))+'"><span class="strip-n">'+(s.kind==='av'?'A/V '+s.n:s.n)+'</span>'
-        +'<div class="strip-main"><div class="strip-title">'+esc(s.text.replace(/^A\/V · /,''))+'</div><div class="strip-sub">'+esc(s.kind==='av'?'A/V segment':sceneLoc(s.text))+(cast?' · '+esc(cast):'')+'</div></div>'
+        +'<div class="strip-main"><div class="strip-title">'+esc(s.text.replace(/^A\/V · /,''))+'</div><div class="strip-sub">'+esc(s.kind==='av'?'A/V segment':(sceneLocationValue(s)||'NO LOCATION'))+(cast?' · '+esc(cast):'')+'</div></div>'
         +'<div class="strip-ctl"><button data-act="dayMinus" data-k="'+k+'" title="Move to the previous day" aria-label="Previous day">−</button>'
         +'<input type="number" min="1" class="day-in" value="'+dy+'" data-chg="schDay" data-k="'+k+'" aria-label="Shoot day">'
         +'<button data-act="dayPlus" data-k="'+k+'" title="Move to the next day" aria-label="Next day">+</button>'
-        +'<select data-chg="schStatus" data-k="'+k+'" aria-label="Status"><option value="planned"'+(isShot?'':' selected')+'>Planned</option><option value="shot"'+(isShot?' selected':'')+'>Shot</option></select></div></div>';
+        +'<select data-chg="schStatus" data-k="'+k+'" aria-label="Status"><option value="planned"'+(status==='planned'?' selected':'')+'>Planned</option><option value="preparing"'+(status==='preparing'?' selected':'')+'>Preparing</option><option value="ready"'+(status==='ready'?' selected':'')+'>Ready</option><option value="shot"'+(status==='shot'?' selected':'')+'>Shot</option></select></div><div class="panel-help" style="padding:.35rem .7rem">'+(planning.duration?'Est. '+esc(planning.duration)+' · ':'')+(planning.date?esc(planning.date)+' · ':'')+'Priority: '+esc(planning.priority||'normal')+(reasons.length?' · Needs attention: '+esc(reasons.join('; ')):' · No readiness warnings')+'</div><div style="display:flex;gap:.35rem;flex-wrap:wrap;padding:.25rem .7rem .55rem"><input placeholder="Duration (e.g. 2h)" value="'+esc(planning.duration||'')+'" data-inp="planField" data-k="'+k+'" data-f="duration" style="width:110px"><input type="time" aria-label="Planned start" value="'+esc(planning.start||'')+'" data-inp="planField" data-k="'+k+'" data-f="start"><input type="time" aria-label="Planned finish" value="'+esc(planning.finish||'')+'" data-inp="planField" data-k="'+k+'" data-f="finish"><input type="date" aria-label="Shoot date" value="'+esc(planning.date||'')+'" data-inp="planField" data-k="'+k+'" data-f="date"><input placeholder="Assigned location" value="'+esc(planning.location||'')+'" data-inp="planField" data-k="'+k+'" data-f="location" style="min-width:140px"><select data-chg="planPriority" data-k="'+k+'"><option value="low"'+(planning.priority==='low'?' selected':'')+'>Low</option><option value="normal"'+(!planning.priority||planning.priority==='normal'?' selected':'')+'>Normal</option><option value="high"'+(planning.priority==='high'?' selected':'')+'>High</option><option value="urgent"'+(planning.priority==='urgent'?' selected':'')+'>Urgent</option></select><input placeholder="Scheduling notes" value="'+esc(planning.notes||'')+'" data-inp="planField" data-k="'+k+'" data-f="notes" style="min-width:160px;flex:1"></div></div>'; 
     });
   });
   body.innerHTML=html;
-  $('dayGroups').innerHTML=doodHtml(d);
+  $('dayGroups').innerHTML=doodHtml(d);renderProductionItems(d);
 }
 
 /* ================= STORYBOARD ================= */
@@ -2766,7 +2829,7 @@ function renderCharacters(){
   Object.keys(state.characters).forEach(function(n){if(state.characters[n]&&state.characters[n].manual) names.add(n);});
   if(!names.size){body.innerHTML='<div class="empty-hint">No CHARACTER lines detected yet — write some dialogue in the Write tab, or add a character manually below.</div>';return;}
   body.innerHTML=Array.from(names).map(function(name){
-    if(!state.characters[name]||typeof state.characters[name]!=='object') state.characters[name]={role:'Supporting',age:'',desc:'',arc:'',costume:''};
+    if(!state.characters[name]||typeof state.characters[name]!=='object') state.characters[name]={role:'Supporting',age:'',actor:'',desc:'',motivation:'',arc:'',costume:''};
     const c=state.characters[name]; const lines=d.characters[name]?d.characters[name].count:0; const av=safeImg(c.avatar);
     const scenes=d.scenes.filter(function(s){return d.cast[s.key]&&d.cast[s.key].has(name);}).map(function(s){return '#'+s.n;}).join(', ');
     const f=function(field,label,val,tag){
@@ -2774,8 +2837,42 @@ function renderCharacters(){
     };
     return '<div class="char-card"><div class="char-head"><button class="av" data-act="charAvatar" data-n="'+esc(name)+'" title="Add a photo">'+(av?'<img src="'+esc(av)+'" alt="">':esc(name.charAt(0)))+'</button>'
       +'<div><div class="char-name">'+esc(name)+'</div><div class="char-sub">'+(lines?lines+' dialogue lines':'added manually')+(scenes?' · scenes '+esc(scenes):'')+'</div></div></div>'
-      +'<div class="row"><div class="field-group"><span class="field-label">Role</span><select data-inp="charF" data-n="'+esc(name)+'" data-f="role">'+['Lead','Supporting','Minor'].map(function(r){return '<option'+(c.role===r?' selected':'')+'>'+r+'</option>';}).join('')+'</select></div>'+f('age','Age',c.age)+'</div>'
-      +'<div class="row">'+f('costume','Costume notes',c.costume,'ta')+'</div><div class="row">'+f('desc','One-line description',c.desc,'ta')+'</div><div class="row">'+f('arc','Arc notes',c.arc,'ta')+'</div></div>';
+      +'<div class="row"><div class="field-group"><span class="field-label">Role</span><select data-inp="charF" data-n="'+esc(name)+'" data-f="role">'+['Lead','Supporting','Minor'].map(function(r){return '<option'+(c.role===r?' selected':'')+'>'+r+'</option>';}).join('')+'</select></div>'+f('age','Age',c.age)+f('actor','Actor / performer',c.actor)+'</div>'
+      +'<div class="row">'+f('costume','Costume notes',c.costume,'ta')+'</div><div class="row">'+f('desc','One-line description',c.desc,'ta')+'</div><div class="row">'+f('motivation','Motivation',c.motivation,'ta')+'</div><div class="row">'+f('arc','Character arc',c.arc,'ta')+'</div><div class="row">'+f('productionNotes','Production notes',c.productionNotes,'ta')+'</div></div>';;
+  }).join('');
+}
+
+/* ================= LOCATIONS — v3.7 ================= */
+function locationKey(name){return K(String(name||'').trim().toUpperCase());}
+function renderLocations(){
+  const d=getData(), body=$('locationsBody'), found={};
+  d.scenes.forEach(function(s){
+    if(s.kind!=='sp') return;
+    const raw=sceneLoc(s.text); if(!raw) return;
+    const key=locationKey(raw);
+    if(!found[key]) found[key]={name:raw,scenes:[]};
+    found[key].scenes.push(s);
+  });
+  Object.keys(state.locations||{}).forEach(function(key){
+    const m=state.locations[key];
+    if(m&&typeof m==='object'&&!found[key]) found[key]={name:String(m.name||key),scenes:[]};
+  });
+  const keys=Object.keys(found).sort(function(a,b){return found[a].name.localeCompare(found[b].name);});
+  if(!keys.length){
+    body.innerHTML='<div class="empty-hint">No locations detected yet. Add scene headings in the Write tab or create a location manually below.</div>';return;
+  }
+  body.innerHTML=keys.map(function(key){
+    const item=found[key], meta=state.locations[key]||{};
+    const scenes=item.scenes.map(function(s){return '#'+s.n;}).join(', ')||'Not yet linked to a screenplay scene';
+    const field=function(f,label,value,area){
+      return '<div class="field-group"><span class="field-label">'+label+'</span>'+
+        (area?'<textarea data-inp="locF" data-k="'+esc(key)+'" data-f="'+f+'" placeholder="'+label+'">'+esc(value||'')+'</textarea>':
+        '<input type="text" data-inp="locF" data-k="'+esc(key)+'" data-f="'+f+'" value="'+esc(value||'')+'" placeholder="'+label+'" maxlength="300">')+'</div>';
+    };
+    return '<div class="location-card"><div class="location-head"><div><div class="location-name">📍 '+esc(item.name)+'</div><div class="location-scenes">Scenes: '+esc(scenes)+'</div></div>'+
+      (meta.manual?'<button class="danger" data-act="locationDel" data-k="'+esc(key)+'">Remove</button>':'<span class="paper-badge">Script location</span>')+'</div>'+
+      '<div class="location-fields">'+field('address','Address / area',meta.address)+field('description','Description',meta.description)+'</div>'+
+      '<div class="location-fields">'+field('access','Access information',meta.access,true)+field('permits','Permits / permissions',meta.permits,true)+field('notes','Production notes',meta.notes,true)+'</div></div>';
   }).join('');
 }
 
@@ -2817,7 +2914,7 @@ function allAssets(d,cats){
 }
 function renderGear(){
   const d=getData();
-  const groups=[['Cameras & Lenses',['camera','lens']],['Lighting & Grip',['light']],['Gear & Audio',['gear']]];
+  const groups=[['Cameras & Lenses',['camera','lens']],['Lighting & Grip',['light']],['Gear & Audio',['gear']],['Additional Production Requirements',['extras','sfx','practical','vehicles','animals','stunts','special-equipment','other']]];
   $('gearColsBody').innerHTML=groups.map(function(g){
     const list=allAssets(d,g[1]);
     const items=list.length?list.map(function(a){
@@ -2975,6 +3072,10 @@ const ACT={
   pdfOutline:exportOutlinePDF,
   pdfShots:exportShotListPDF,
   pdfDood:exportDoodPDF,
+  reportCast:reportCast,
+  reportLocations:reportLocations,
+  reportReadiness:reportReadiness,
+  reportEquipment:reportEquipment,
   openFind:openFind,
   frPrev:function(){frGo(-1);},
   frNext:function(){frGo(1);},
@@ -2991,15 +3092,22 @@ const ACT={
   },
   sceneUp:function(b){moveScene(b.dataset.k,-1);},
   sceneDown:function(b){moveScene(b.dataset.k,1);},
-  dayMinus:function(b){const s=schedFor(b.dataset.k);s.day=Math.max(1,num(s.day)-1);scheduleSave();renderSchedule();},
-  dayPlus:function(b){const s=schedFor(b.dataset.k);s.day=num(s.day)+1;scheduleSave();renderSchedule();},
+  dayMinus:function(b){const s=schedFor(b.dataset.k);s.day=Math.max(1,num(s.day)-1);s.manual=true;s.assignedByUser=true;scheduleSave();renderSchedule();},
+  dayPlus:function(b){const s=schedFor(b.dataset.k);s.day=num(s.day)+1;s.manual=true;s.assignedByUser=true;scheduleSave();renderSchedule();},
+  productionItemAdd:function(){addProductionItem();},
+  productionItemEdit:function(b){const x=(state.productionItems||[]).filter(function(i){return i.id===b.dataset.id;})[0];if(x)addProductionItem(x);},
+  productionItemDel:function(b){if(!confirm('Remove this production requirement?'))return;state.productionItems=state.productionItems.filter(function(x){return x.id!==b.dataset.id;});scheduleSave();renderSchedule();},
   autoSchedule:function(){
     const d=getData(), per=num($('autoPer').value,4);
     if(!d.scenes.length){toast('No scenes to schedule yet');return;}
-    if(!confirm('Re-assign every scene to a shoot day, grouped by location, up to '+per+' scenes a day? Your current day numbers will be replaced. Shot / planned status is kept.')) return;
-    const map=autoSchedule(d.scenes.map(function(s){return {key:s.key,loc:s.kind==='av'?'(A/V)':sceneLoc(s.text)};}),per);
-    ensureSchedule(d); Object.keys(map).forEach(function(k){schedFor(k).day=map[k];});
-    scheduleSave(); renderSchedule(); toast('Scheduled across '+Math.max.apply(null,Object.keys(map).map(function(k){return map[k];}))+' day(s)');
+    const had={};d.scenes.forEach(function(s){had[s.key]=!!(state.schedule[s.key]&&typeof state.schedule[s.key]==='object');});
+    const map=autoSchedule(d.scenes.map(function(s){return {key:s.key,loc:s.kind==='av'?'(A/V)':locationKey(sceneLocationValue(s))};}),per);
+    ensureSchedule(d);
+    const all=d.scenes.map(function(s){return s.key;});const preview=d.scenes.map(function(s){return sceneTag(d,s)+' → Day '+map[s.key]+' · '+(s.kind==='av'?'A/V':sceneLoc(s.text)||'NO LOCATION')+(state.schedule[s.key]&&state.schedule[s.key].manual?' · manual assignment':'');}).join('\n');
+    const mode=prompt('Review proposed location schedule ('+Object.keys(map).length+' scenes).\nType A to apply while preserving manual assignments, or R to replace all non-shot assignments. Shot scenes are always protected.\n\n'+preview,'A');
+    if(mode===null)return;const replace=mode.trim().toUpperCase()==='R';if(!replace&&mode.trim().toUpperCase()!=='A'){toast('Schedule unchanged');return;}
+    all.forEach(function(k){const sc=schedFor(k);if(sc.status==='shot')return;if(replace||(!had[k]&&!sc.manual)) {sc.day=map[k];sc.autoAssigned=true;}});
+    scheduleSave();renderSchedule();toast('Proposed schedule applied; shot scenes and protected manual assignments retained');
   },
   togPaper:function(){state.ui.paper=state.ui.paper==='letter'?'a4':'letter';updateMenuInfo();scheduleSave();stampFormat();doPageBreaks();toast('Paper size: '+(state.ui.paper==='letter'?'US Letter':'A4'));},
   zoomIn:function(){pageZoom=Math.min(2.2,(pageZoom||1)*1.18);fitSheet();},
@@ -3108,9 +3216,21 @@ const ACT={
     p.img='https://image.pollinations.ai/prompt/'+prompt+'?width=512&height=384&nologo=true&seed='+Date.now();
     scheduleSave();renderStoryboard();toast('Generating sketch…');
   },
-  charAdd:function(){const i=$('manualCharInput');const n=K(i.value.trim().toUpperCase());if(!n) return;state.characters[n]={role:'Supporting',age:'',desc:'',arc:'',costume:'',manual:true};i.value='';scheduleSave();renderCharacters();invalidate();},
+  charAdd:function(){const i=$('manualCharInput');const n=K(i.value.trim().toUpperCase());if(!n) return;state.characters[n]={role:'Supporting',age:'',actor:'',desc:'',motivation:'',arc:'',costume:'',manual:true};i.value='';scheduleSave();renderCharacters();invalidate();},
   charAvatar:function(b){const n=b.dataset.n;pickImage(256,function(url){if(!state.characters[n]) state.characters[n]={};state.characters[n].avatar=url;scheduleSave();renderCharacters();invalidate();});},
   gotoChar:function(){switchTab('characters');},
+  locationAdd:function(){
+    const input=$('manualLocationInput'), name=input.value.trim();
+    if(!name){input.focus();return;}
+    const key=locationKey(name);
+    if(!state.locations[key]) state.locations[key]={name:name};
+    state.locations[key].manual=true;input.value='';scheduleSave();invalidate();renderLocations();
+  },
+  locationDel:function(b){
+    const key=b.dataset.k;
+    if(!confirm('Remove this location profile? Scene headings will still be detected automatically.')) return;
+    delete state.locations[key];scheduleSave();renderLocations();
+  },
   propAdd:function(){const i=$('manualPropInput');const t=i.value.trim();if(!t) return;state.propsMeta[K(t.toLowerCase())]={category:$('manualPropCat').value,manual:true,text:t};i.value='';scheduleSave();renderPropsSets();},
   propImg:function(b){const k=b.dataset.k;pickImage(256,function(url){if(!state.propsMeta[k]) state.propsMeta[k]={category:'prop'};state.propsMeta[k].img=url;scheduleSave();renderPropsSets();renderInspector();});},
   assetImg:function(b){
@@ -3141,8 +3261,10 @@ const ACT={
 };
 function moveIn(arr,pred,dir){const i=arr.findIndex(pred);const j=i+dir;if(i<0||j<0||j>=arr.length) return;const t=arr[i];arr[i]=arr[j];arr[j]=t;}
 const CHG={
-  schDay:function(t){schedFor(t.dataset.k).day=num(t.value);scheduleSave();renderSchedule();},
-  schStatus:function(t){schedFor(t.dataset.k).status=t.value==='shot'?'shot':'planned';scheduleSave();renderSchedule();},
+  schDay:function(t){const x=schedFor(t.dataset.k);x.day=num(t.value);x.manual=true;x.assignedByUser=true;scheduleSave();renderSchedule();},
+  schStatus:function(t){schedFor(t.dataset.k).status=['planned','preparing','ready','shot'].indexOf(t.value)>=0?t.value:'planned';scheduleSave();renderSchedule();},
+  planPriority:function(t){if(!state.scenePlanning[t.dataset.k])state.scenePlanning[t.dataset.k]={};state.scenePlanning[t.dataset.k].priority=t.value;scheduleSave();renderSchedule();},
+  productionTaskStatus:function(t){if(!state.productionTasks[t.dataset.k])state.productionTasks[t.dataset.k]={};state.productionTasks[t.dataset.k].status=['pending','in-progress','ready','unavailable'].indexOf(t.value)>=0?t.value:'pending';scheduleSave();renderSchedule();},
   propCat:function(t){const k=t.dataset.k;if(!state.propsMeta[k]) state.propsMeta[k]={};state.propsMeta[k].category=CORE.indexOf(t.value)>=0?t.value:'prop';state.propsMeta[k].manual=true;scheduleSave();renderPropsSets();},
   assetDone:function(t){
     if(t.dataset.src==='asset'){const a=state.assets.filter(function(x){return x.id===t.dataset.id;})[0];if(a) a.done=t.checked;}
@@ -3162,6 +3284,14 @@ const INP={
   sbDesc:function(t){const p=panelsOf(t.dataset.k)[+t.dataset.i];if(p){p.desc=t.value;scheduleSave();}},
   sbF:function(t){const p=panelsOf(t.dataset.k)[+t.dataset.i],f=t.dataset.f;if(p&&(f==='shot'||f==='move'||f==='lens')){p[f]=t.value.slice(0,40);scheduleSave();}},
   synopsis:function(t){state.synopsis[t.dataset.k]=t.value.slice(0,600);scheduleSave();},
+  planField:function(t){if(!state.scenePlanning[t.dataset.k])state.scenePlanning[t.dataset.k]={};const f=t.dataset.f;if(['duration','start','finish','date','location','notes'].indexOf(f)>=0){state.scenePlanning[t.dataset.k][f]=t.value.slice(0,f==='notes'?2000:160);scheduleSave();}},
+  productionTaskField:function(t){if(!state.productionTasks[t.dataset.k])state.productionTasks[t.dataset.k]={};if(['owner','notes'].indexOf(t.dataset.f)>=0){state.productionTasks[t.dataset.k][t.dataset.f]=t.value.slice(0,t.dataset.f==='notes'?2000:120);scheduleSave();}},
+  locF:function(t){
+    const key=t.dataset.k, field=t.dataset.f;
+    if(!state.locations[key]||typeof state.locations[key]!=='object') state.locations[key]={name:key};
+    if(['address','description','access','permits','notes'].indexOf(field)<0) return;
+    state.locations[key][field]=t.value.slice(0,2000);scheduleSave();
+  },
   charF:function(t){const n=t.dataset.n;if(!state.characters[n]||typeof state.characters[n]!=='object') state.characters[n]={};state.characters[n][t.dataset.f]=t.value;scheduleSave();if(t.dataset.f==='costume') invalidate();}
 };
 document.addEventListener('click',function(e){
@@ -3215,7 +3345,10 @@ function exportBreakdownPDF(){
     const scenes=d.scenes.map(function(s){
       const f=[['SYNOPSIS',String(state.synopsis[s.key]||'')],['CAST',Array.from(d.cast[s.key]||[]).join(', ')]];
       REPORT_CATS.forEach(function(rc){f.push([rc[0],names(d,s.key,rc[1]).join(', ')]);});
-      f.push(['NOTES',(d.notes[s.key]||[]).join(' | ')]);
+      const extra=(state.productionItems||[]).filter(function(x){return x.scenes.indexOf(s.key)>=0;});
+      PRODUCTION_CATS.forEach(function(cat){const auto=Object.keys(d.items).map(function(k){return d.items[k];}).filter(function(x){return x.category===cat[0]&&x.scenes.has(s.key);}).map(function(x){return x.text+' [auto]';});const manualAssets=(state.assets||[]).filter(function(x){return x.cat===cat[0]&&(x.scenes||[]).indexOf(s.key)>=0;}).map(function(x){return x.name+' [asset]';});const list=auto.concat(manualAssets,extra.filter(function(x){return x.category===cat[0];}).map(function(x){return x.name+' ['+x.status+']';}));if(list.length)f.push([cat[1].toUpperCase(),list.join(', ')]);});
+      f.push(['NOTES',(d.notes[s.key]||[]).concat((state.scenePlanning[s.key]&&state.scenePlanning[s.key].notes)||[]).join(' | ')]);
+      f.push(['READINESS',sceneReadiness(d,s).join('; ')||'No outstanding warnings']);
       return {label:sceneLabel(s),fields:f};
     });
     const masters=REPORT_CATS.map(function(rc){
@@ -3227,10 +3360,41 @@ function exportBreakdownPDF(){
     Object.keys(d.characters).forEach(function(c){castItems[c]=[];});
     d.scenes.forEach(function(s){Array.from(d.cast[s.key]||[]).forEach(function(c){(castItems[c]=castItems[c]||[]).push(String(s.n));});});
     masters.unshift({label:'MASTER LIST — CAST',items:Object.keys(castItems).sort().map(function(c){return {name:c,scenes:castItems[c].join(', ')};})});
+    PRODUCTION_CATS.forEach(function(cat){const its={};Object.keys(d.items).forEach(function(k){const x=d.items[k];if(x.category===cat[0])its[x.text]=Array.from(x.scenes).map(function(k){return sceneTag(d,k);});});(state.productionItems||[]).filter(function(x){return x.category===cat[0];}).forEach(function(x){(its[x.name]=its[x.name]||[]).push(x.scenes.map(function(k){return sceneTag(d,k);}).join(', ')+' ['+x.status+']');});(state.assets||[]).filter(function(x){return x.cat===cat[0];}).forEach(function(x){(its[x.name]=its[x.name]||[]).push((x.scenes||[]).map(function(k){return sceneTag(d,k);}).join(', ')+' ['+(x.done?'ready':'pending')+']');});masters.push({label:'MASTER LIST — '+cat[1].toUpperCase(),items:Object.keys(its).map(function(n){return {name:n,scenes:its[n].join('; ')};})});});
     const contents=layoutBreakdown({project:title,company:state.company,date:todayText(),paper:state.ui.paper},scenes,masters);
     download(new Blob([buildPDF(contents,title+' - Breakdown')],{type:'application/pdf'}),safeName(title)+' - Breakdown.pdf');
     toast('Breakdown PDF saved');
   }catch(e){console.error(e);toast('Breakdown PDF failed');}
+}
+function downloadProductionReport(title,blocks){
+  const contents=layoutReport(title+' — '+(scriptTitle.value||'Untitled'),(state.company||'')+' · Generated '+todayText(),blocks,state.ui.paper);
+  download(new Blob([buildPDF(contents,title)],{type:'application/pdf'}),safeName(scriptTitle.value||'Project')+' - '+safeName(title)+'.pdf');
+}
+function reportCast(){
+  const d=getData(),blocks=[],names=new Set(Object.keys(d.characters));Object.keys(state.characters||{}).forEach(function(n){if(state.characters[n]&&state.characters[n].manual)names.add(n);});Array.from(names).sort().forEach(function(name){const c=state.characters[name]||{},scenes=d.scenes.filter(function(s){return (d.cast[s.key]||new Set()).has(name);}).map(function(s){return sceneTag(d,s.key);});
+    blocks.push({lines:[{s:name,b:1},{s:'Role: '+(c.role||'—')+' · Actor: '+(c.actor||'—')+' · Age: '+(c.age||'—')},{s:'Description: '+(c.desc||c.description||c.oneLine||'—')},{s:'Motivation: '+(c.motivation||'—')+' · Arc: '+(c.arc||'—')},{s:'Costume: '+(c.costume||'—')},{s:'Scenes: '+(scenes.join(', ')||'—')},{s:'Production notes: '+(c.productionNotes||c.notes||'—')}],gap:1});});
+  downloadProductionReport('Cast Report',blocks.length?blocks:[{lines:[{s:'No characters detected.'}]}]);
+}
+function reportLocations(){
+  const d=getData(),keys=Object.keys(state.locations||{});const auto=d.scenes.map(function(s){return locationKey(sceneLocationValue(s));}).filter(Boolean);auto.forEach(function(k){if(keys.indexOf(k)<0)keys.push(k);});
+  const blocks=keys.sort().map(function(k){const l=state.locations[k]||{},scenes=d.scenes.filter(function(s){return locationKey(sceneLocationValue(s))===k;}).map(function(s){return sceneTag(d,s.key);});return {lines:[{s:l.name||k,b:1},{s:'Address / area: '+(l.address||'—')},{s:'Description: '+(l.description||'—')},{s:'Scenes: '+(scenes.join(', ')||'—')},{s:'Access: '+(l.access||'—')},{s:'Permits / permissions: '+(l.permits||'—')},{s:'Production notes: '+(l.notes||'—')}],gap:1};});
+  downloadProductionReport('Location Report',blocks.length?blocks:[{lines:[{s:'No locations recorded.'}]}]);
+}
+function reportReadiness(){
+  const d=getData(),blocks=[];d.scenes.forEach(function(s){const reasons=sceneReadiness(d,s);if(reasons.length)blocks.push({lines:[{s:sceneLabel(s),b:1}].concat(reasons.map(function(r){return {s:'• '+r,ind:2};})),gap:1});});
+  Object.keys(d.items).forEach(function(k){const x=d.items[k],special=PRODUCTION_CATS.some(function(c){return c[0]===x.category;}),task=state.productionTasks[k]||{},ready=special?task.status==='ready':!!state.checks[k];if(!ready)blocks.push({lines:[{s:(special?'AUTO REQUIREMENT: ':'BREAKDOWN ITEM: ')+x.text,b:1},{s:'Category: '+x.category+' · Status: '+(special?(task.status||'pending'):'pending')+' · Scenes: '+Array.from(x.scenes).map(function(k){return sceneTag(d,k);}).join(', ')}],gap:1});});
+  (state.productionItems||[]).filter(function(x){return x.status!=='ready';}).forEach(function(x){blocks.push({lines:[{s:'REQUIREMENT: '+x.name,b:1},{s:'Category: '+x.category+' · Status: '+x.status+' · Owner: '+(x.owner||'—')},{s:'Scenes: '+x.scenes.map(function(k){return sceneTag(d,k);}).join(', ')||'Unassigned'},{s:'Notes: '+(x.notes||'—')}],gap:1});});
+  (state.assets||[]).filter(function(a){return !a.done;}).forEach(function(a){blocks.push({lines:[{s:'ASSET: '+a.name,b:1},{s:'Category: '+a.cat+' · Status: pending'},{s:'Scenes: '+(a.scenes||[]).map(function(k){return sceneTag(d,k);}).join(', ')||'Unassigned'},{s:'Notes: '+(a.note||'—')}],gap:1});});
+  Object.keys(state.propsMeta||{}).forEach(function(k){const m=state.propsMeta[k];if(m&&m.manual&&!d.items[k]&&!state.checks[k])blocks.push({lines:[{s:'MANUAL BREAKDOWN ITEM: '+(m.text||k),b:1},{s:'Category: '+(m.category||'prop')+' · Status: pending · Scenes: Unassigned'}],gap:1});});
+  downloadProductionReport('Production Readiness',blocks.length?blocks:[{lines:[{s:'No outstanding readiness warnings or requirements.'}]}]);
+}
+function reportEquipment(){
+  const d=getData(),blocks=[];const cats=[['prop','Props'],['set','Set dressing'],['wardrobe','Wardrobe'],['camera','Camera'],['lens','Lenses'],['light','Lighting'],['gear','Gear / audio']];
+  cats.forEach(function(cat){const entries=Object.keys(d.items).map(function(k){return {key:k,item:d.items[k]};}).filter(function(x){return x.item.category===cat[0];});if(!entries.length)return;blocks.push({lines:[{s:cat[1].toUpperCase(),b:1}],gap:1});entries.sort(function(a,b){return a.item.text.localeCompare(b.item.text);}).forEach(function(entry){const x=entry.item;blocks.push({lines:[{s:x.text,b:1},{s:'Scenes: '+Array.from(x.scenes).map(function(k){return sceneTag(d,k);}).join(', ')},{s:'Status: '+(state.checks[entry.key]?'Checked':'To confirm')}],gap:1});});});
+  Object.keys(state.propsMeta||{}).forEach(function(k){const m=state.propsMeta[k];if(m&&m.manual&&!d.items[k]){blocks.push({lines:[{s:(m.text||k)+' ('+(m.category||'prop')+')',b:1},{s:'Scenes: '+(d.items[k]?Array.from(d.items[k].scenes).map(function(sk){return sceneTag(d,sk);}).join(', '):'Unassigned')},{s:'Status: '+(state.checks[k]?'Checked':'To confirm')}],gap:1});}});
+  (state.assets||[]).forEach(function(a){blocks.push({lines:[{s:a.name+' ('+a.cat+')',b:1},{s:'Scenes: '+(a.scenes||[]).map(function(k){return sceneTag(d,k);}).join(', ')||'Unassigned'},{s:'Status: '+(a.done?'Checked':'To confirm')},{s:'Notes: '+(a.note||'—')}],gap:1});});
+  (state.productionItems||[]).forEach(function(x){blocks.push({lines:[{s:x.name+' ('+x.category+')',b:1},{s:'Scenes: '+x.scenes.map(function(k){return sceneTag(d,k);}).join(', ')||'Unassigned'},{s:'Status: '+x.status+' · Owner: '+(x.owner||'—')},{s:'Notes: '+(x.notes||'—')}],gap:1});});
+  downloadProductionReport('Props Wardrobe Equipment',blocks.length?blocks:[{lines:[{s:'No breakdown items recorded.'}]}]);
 }
 function openCallSheetModal(){
   const d=getData(); ensureSchedule(d);
