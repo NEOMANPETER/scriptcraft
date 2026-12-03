@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, Menu, session } = require('electron');
+const os = require('os');
 const path = require('path');
 const fs = require('fs/promises');
 
@@ -71,6 +72,49 @@ async function flushProjectQueue() {
   }
 }
 
+// Ctrl+P: render the screenplay to a PDF using the page's own @page rules
+// (paper size, margins, page numbers), then show it in Chromium's PDF viewer,
+// which has Print and Save buttons. This avoids the system print dialog adding
+// its own margins and gives the same layout as the browser version.
+async function printViaPdf() {
+  const target = mainWindow;
+  if (!target || target.isDestroyed()) return;
+  const wc = target.webContents;
+  try {
+    await wc.executeJavaScript(
+      'window.__scriptCraftPreparePrint ? window.__scriptCraftPreparePrint() : Promise.resolve()'
+    );
+    // Make sure the print-only title page and page style are built (idempotent).
+    await wc.executeJavaScript("window.dispatchEvent(new Event('beforeprint'))");
+    let data;
+    try {
+      data = await wc.printToPDF({
+        preferCSSPageSize: true,
+        printBackground: true,
+        displayHeaderFooter: false
+      });
+    } finally {
+      await wc.executeJavaScript("window.dispatchEvent(new Event('afterprint'))").catch(() => {});
+    }
+    const pdfPath = path.join(os.tmpdir(), 'ScriptCraft-print-' + Date.now() + '.pdf');
+    await fs.writeFile(pdfPath, data);
+    const viewer = new BrowserWindow({
+      width: 1000,
+      height: 860,
+      title: 'ScriptCraft - Print preview',
+      parent: target,
+      webPreferences: { plugins: true, contextIsolation: true, nodeIntegration: false }
+    });
+    viewer.on('closed', () => { fs.unlink(pdfPath).catch(() => {}); });
+    viewer.loadFile(pdfPath);
+  } catch (error) {
+    console.error('ScriptCraft PDF print failed, using system print dialog:', error);
+    if (target && !target.isDestroyed()) {
+      target.webContents.print({ silent: false, printBackground: true, margins: { marginType: 'none' } });
+    }
+  }
+}
+
 function createWindow() {
   Menu.setApplicationMenu(null);
   const ses = session.defaultSession;
@@ -122,19 +166,7 @@ function createWindow() {
     const key = String(input.key || '').toLowerCase();
     if (input.type === 'keyDown' && key === 'p' && (input.control || input.meta)) {
       event.preventDefault();
-      // Wait for Courier Prime faces and print preparation before opening
-      // Chromium's native system print dialog.
-      const target = mainWindow;
-      target.webContents.executeJavaScript(
-        'window.__scriptCraftPreparePrint ? window.__scriptCraftPreparePrint() : Promise.resolve()'
-      ).then(() => {
-        if (!target || target.isDestroyed()) return;
-        target.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
-          if (!success && failureReason) console.error('ScriptCraft print failed:', failureReason);
-        });
-      }).catch(error => {
-        console.error('ScriptCraft print preparation failed:', error);
-      });
+      printViaPdf();
     }
   });
   mainWindow.webContents.on('did-finish-load', flushProjectQueue);
