@@ -2,7 +2,7 @@
 // Everything the app needs (including PDF export, which is built into index.html)
 // is cached on the first visit. Your scripts live in the browser's own storage,
 // not in this cache.
-const CACHE = 'scriptcraft-v3-9-1';
+const CACHE = 'scriptcraft-v3-9-0-courier-prime-4style';
 const SHELL = [
   './',
   './index.html',
@@ -12,6 +12,8 @@ const SHELL = [
   './favicon.svg',
   './fonts/CourierPrime-Regular.ttf',
   './fonts/CourierPrime-Bold.ttf',
+  './fonts/CourierPrime-Italic.ttf',
+  './fonts/CourierPrime-BoldItalic.ttf',
   './icons/icon-32.png',
   './icons/icon-180.png',
   './icons/icon-192.png',
