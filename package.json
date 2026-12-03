@@ -23,7 +23,17 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "icons/icon-512.png"
+      "icon": "icons/icon-512.png",
+      "fileAssociations": [
+        {
+          "ext": "scriptcraft",
+          "name": "ScriptCraft Project",
+          "description": "ScriptCraft screenplay project",
+          "role": "Editor",
+          "mimeType": "application/x-scriptcraft",
+          "icon": "icons/file-icon.ico"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -32,18 +42,17 @@
     "mac": {
       "target": "dmg",
       "icon": "icons/icon-512.png",
-      "category": "public.app-category.productivity"
-    },
-    "fileAssociations": [
-      {
-        "ext": "scriptcraft",
-        "name": "ScriptCraft Project",
-        "description": "ScriptCraft screenplay project",
-        "role": "Editor",
-        "mimeType": "application/x-scriptcraft",
-        "icon": "icons/file-icon.ico"
-      }
-    ]
+      "category": "public.app-category.productivity",
+      "fileAssociations": [
+        {
+          "ext": "scriptcraft",
+          "name": "ScriptCraft Project",
+          "description": "ScriptCraft screenplay project",
+          "role": "Editor",
+          "mimeType": "application/x-scriptcraft"
+        }
+      ]
+    }
   },
   "devDependencies": {
     "electron": "^33.0.0",
