@@ -48,3 +48,9 @@ ScriptCraft continues to use the existing `ScriptCraftLocal` IndexedDB database 
 ## License
 
 The application source and bundled Courier Prime fonts have their respective licensing terms. Courier Prime is distributed under the SIL Open Font License; see `fonts/OFL.txt`.
+
+## Screenplay export and printing
+
+The screenplay export settings are shared by the custom PDF exporter and the direct print stylesheet. US Letter, 1 in top/bottom/right margins, a 1.5 in left binding margin, Courier Prime 12 pt, and 12 pt single leading are the defaults. A4 and alternate spacing values remain available. Scene numbers and revision annotations default off for spec drafts; revision annotations are only emitted while a non-white revision colour is active. Ctrl+P opens the system print dialog in the browser or Electron desktop app after Courier Prime styles have been prepared.
+
+The settings dialog includes a scaled layout preview and reports the estimated printable line capacity. The preview is an approximation; the actual exported PDF remains authoritative for final pagination.

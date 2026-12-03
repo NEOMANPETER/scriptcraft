@@ -118,6 +118,25 @@ function createWindow() {
     if (template.length) Menu.buildFromTemplate(template).popup({ window: mainWindow });
   });
 
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    const key = String(input.key || '').toLowerCase();
+    if (input.type === 'keyDown' && key === 'p' && (input.control || input.meta)) {
+      event.preventDefault();
+      // Wait for Courier Prime faces and print preparation before opening
+      // Chromium's native system print dialog.
+      const target = mainWindow;
+      target.webContents.executeJavaScript(
+        'window.__scriptCraftPreparePrint ? window.__scriptCraftPreparePrint() : Promise.resolve()'
+      ).then(() => {
+        if (!target || target.isDestroyed()) return;
+        target.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
+          if (!success && failureReason) console.error('ScriptCraft print failed:', failureReason);
+        });
+      }).catch(error => {
+        console.error('ScriptCraft print preparation failed:', error);
+      });
+    }
+  });
   mainWindow.webContents.on('did-finish-load', flushProjectQueue);
   mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
