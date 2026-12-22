@@ -3599,7 +3599,17 @@ window.addEventListener('beforeprint',function(){
   host.hidden=!(state.mode==='screenplay'&&currentTab==='write'&&es.includeTitlePage!==false);
   let pageStyle=$('scriptCraftPrintPageStyle'); if(!pageStyle){pageStyle=document.createElement('style');pageStyle.id='scriptCraftPrintPageStyle';document.head.appendChild(pageStyle);}
   const topMargin=m.top==null?1:Number(m.top), rightMargin=m.right==null?1:Number(m.right), bottomMargin=m.bottom==null?1:Number(m.bottom), leftMargin=m.left==null?1.5:Number(m.left);
-  const margins=topMargin+'in '+rightMargin+'in '+bottomMargin+'in '+leftMargin+'in';
+  // Scene numbers are drawn 0.5in outside the text column (::after, right:-0.5in). Anything that
+  // overhangs the printable width makes Chromium shrink the WHOLE page (~92%) to fit, which changes
+  // the glyph size, every indent and the line wrapping. So when numbers are printed we move that 0.5in
+  // from the @page margin into .page padding: the text column stays exactly where it was, but nothing
+  // overhangs. When numbers are off (the default for spec drafts) they are not printed at all.
+  const printSceneNums=es.sceneNums===true;
+  const numGutter=printSceneNums?Math.min(0.5,rightMargin):0;
+  const margins=topMargin+'in '+(rightMargin-numGutter)+'in '+bottomMargin+'in '+leftMargin+'in';
+  const sceneNumCss=printSceneNums
+    ?('.page{padding:0 '+numGutter+'in 0 0!important}.print-title-page:not([hidden]){width:calc(100% - '+numGutter+'in)}.scene-heading[data-num]::after{right:-'+numGutter+'in!important}')
+    :'.scene-heading[data-num]::before,.scene-heading[data-num]::after{display:none!important}';
   const pageSize=es.paper==='a4'?'A4':'letter';
   const pageHeight=pageSize==='A4'?11.6929:11;
   const titlePageHeight=Math.max(1,pageHeight-topMargin-bottomMargin).toFixed(3);
@@ -3614,7 +3624,7 @@ window.addEventListener('beforeprint',function(){
   const printLineHeight=[11,12,13,14].indexOf(Number(es.lineHeight))>=0?Number(es.lineHeight):12;
   document.body.dataset.printRevisionMarks=String(showRevisionMarks);
   document.body.dataset.revisionActive=String(revisionActive);
-  pageStyle.textContent='@media print{@page{size:'+pageSize+';margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}@top-left{content:'+cssRevisionLabel+';font-family:"Courier Prime","Courier New",monospace;font-size:9pt}}@page a4sheet{size:A4;margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}@top-left{content:'+cssRevisionLabel+';font-family:"Courier Prime","Courier New",monospace;font-size:9pt}}@page:first{@top-right{content:none}@top-left{content:'+firstPageRevision+'}}.page{font-size:'+printFontSize+'pt!important;line-height:'+printLineHeight+'pt!important}.print-title-page:not([hidden]){height:'+titlePageHeight+'in;min-height:'+titlePageHeight+'in;max-height:'+titlePageHeight+'in}}';
+  pageStyle.textContent='@media print{@page{size:'+pageSize+';margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}@top-left{content:'+cssRevisionLabel+';font-family:"Courier Prime","Courier New",monospace;font-size:9pt}}@page a4sheet{size:A4;margin:'+margins+';@top-right{content:'+pageCounter+';font-family:"Courier Prime","Courier New",monospace;font-size:12pt}@top-left{content:'+cssRevisionLabel+';font-family:"Courier Prime","Courier New",monospace;font-size:9pt}}@page:first{@top-right{content:none}@top-left{content:'+firstPageRevision+'}}.page{font-size:'+printFontSize+'pt!important;line-height:'+printLineHeight+'pt!important}.print-title-page:not([hidden]){height:'+titlePageHeight+'in;min-height:'+titlePageHeight+'in;max-height:'+titlePageHeight+'in}'+sceneNumCss+'}';
 });
 window.addEventListener('afterprint',function(){$('printTitlePage').hidden=true;document.body.dataset.printRevisionMarks='false';document.body.dataset.revisionActive='false';});
 async function preparePrintDocument(){
@@ -3633,6 +3643,11 @@ async function preparePrintDocument(){
 }
 window.__scriptCraftPreparePrint=preparePrintDocument;
 async function printDocument(){
+  // Desktop app: use the same PDF-based print path as Ctrl+P (main.js printViaPdf) so the toolbar
+  // Print button, File > Print and Ctrl+P all give identical output.
+  if(window.scriptCraftDesktop&&typeof window.scriptCraftDesktop.print==='function'){
+    try{await window.scriptCraftDesktop.print();return;}catch(err){console.warn('Desktop print failed, using window.print():',err);}
+  }
   await preparePrintDocument();
   window.print();
 }
