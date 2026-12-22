@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, session } = require('electron');
+const { app, BrowserWindow, Menu, session, ipcMain } = require('electron');
 const os = require('os');
 const path = require('path');
 const fs = require('fs/promises');
@@ -114,6 +114,9 @@ async function printViaPdf() {
     }
   }
 }
+
+// Toolbar Print button / File > Print route here too, so they match Ctrl+P exactly.
+ipcMain.handle('scriptcraft:print', () => printViaPdf());
 
 function createWindow() {
   Menu.setApplicationMenu(null);
