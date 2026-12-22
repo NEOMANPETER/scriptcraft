@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld('scriptCraftDesktop', {
   takePendingProject() {
     return pendingProjects.shift() || null;
   },
+  print() {
+    return ipcRenderer.invoke('scriptcraft:print');
+  },
   onOpenProject(callback) {
     if (typeof callback !== 'function') return () => {};
     openProjectHandler = callback;
