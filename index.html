@@ -1205,7 +1205,7 @@ function spUnits(doc,opts){
       var ind=cfg.ind;
       if(cfg.align==='right') ind=Math.max(0,cols-s.length);
       else if(cfg.align==='center') ind=Math.max(0,Math.floor((cols-s.length)/2));
-      return {s:s,ind:ind,bold:!!cfg.bold,italic:!!(o.italic||o.i),src:o.src,first:k===0,rv:!!o.rv};
+      return {s:s,ind:ind,bold:!!cfg.bold,italic:!!o.italic,src:o.src,first:k===0,rv:!!o.rv};
     });
     if(o.t==='scene-heading'){ sceneNo++; if(sceneNums&&lines.length) lines[0].num=o.n||sceneNo; }
     var before=cfg.before;
