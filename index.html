@@ -160,8 +160,8 @@ nav.tabs button.tab.active{background:var(--accent);color:var(--accent-ink);bord
 .element.parenthetical + .element.parenthetical,
 .element.dialogue + .element.parenthetical{margin-top:0}
 .scene-heading{text-transform:uppercase;font-weight:400}
-.character{text-transform:uppercase;margin-left:2.2in;width:3.8in;font-weight:400}
-.parenthetical{margin-left:1.6in;width:2in;font-weight:400}
+.character{text-transform:uppercase;margin-left:2.2in;width:3.8in;max-width:calc(100% - 2.2in);font-weight:400}
+.parenthetical{margin-left:1.6in;width:2.4in;font-weight:400}
 .dialogue{margin-left:1in;width:3.5in;font-weight:400}
 .transition{text-transform:uppercase;text-align:right;width:100%;margin-left:0;font-weight:400}
 .transition.fade-in{text-align:left}
@@ -1070,6 +1070,8 @@ const PAPER={
   letter:{w:612,h:792,cols:60,lines:54,right:540,rnum:548},
   a4:{w:595.28,h:841.89,cols:57,lines:58,right:523.28,rnum:531.28}
 };
+/* Credit line for additional writers: 'and X' (not doubled if the user already typed it). */
+function andCredit(v){v=String(v||'').trim();return v?(/^(and|&)\s/i.test(v)?v:'and '+v):'';}
 function paperOf(opts){
   opts=opts||{}; const base=opts.paper==='a4'?PAPER.a4:PAPER.letter;
   const m=opts.margins&&typeof opts.margins==='object'?opts.margins:{};
@@ -1398,7 +1400,7 @@ function titlePageContent(title,author,revLabel,P,tp){
     y-=layout==='production'?24:18;
     center(writer?'written by':'a screenplay','F1',11,16,48);
     if(writer) center(writer,'F1',12,17,42);
-    if(additional){y-=4;center('and '+additional,'F1',10,15,48);}
+    if(additional){y-=4;center(andCredit(additional),'F1',10,15,48);}
     if(based){y-=12;center('Based on / adapted from','F1',9,13,48);center(based,'F1',10,14,48);}
   } else {
     if(writer){y-=18;center(writer,'F1',11,16,48);}
@@ -2368,7 +2370,7 @@ function defaultState(sample){
           exportSettings:{settingsVersion:2,paper:'letter',margins:{top:1,bottom:1,left:1.5,right:1},fontSize:12,lineHeight:12,includeTitlePage:true,sceneNums:false,revisionMarks:false,showRevisionLabel:false,pageNumbers:true,dialogueContd:true,characterContd:true,revisionLabel:''},
           productionSettings:{paper:'a4'},
           documentSettings:{fontFamily:'Courier Prime',fontSize:12,lineHeight:12},lastBackup:'',
-          ui:{tipSeen:false,snooze:0,sceneNums:true,contd:true,themeSet:false,paper:'letter',pageBreaks:true,enterCycle:true}};
+          ui:{tipSeen:false,snooze:0,sceneNums:false,contd:true,themeSet:false,paper:'letter',pageBreaks:true,enterCycle:true}};
 }
 function carryUi(st){
   st.theme=state.theme; st.ui.themeSet=state.ui.themeSet; st.ui.paper=state.ui.paper; st.productionSettings.paper=(state.productionSettings&&state.productionSettings.paper)||state.ui.paper; st.ui.pageBreaks=state.ui.pageBreaks;
@@ -3531,7 +3533,7 @@ function renderTitlePagePreview(tp){
     (tp.subtitle?'<div class="tp-subtitle">'+escHtml(tp.subtitle)+'</div>':'')+
     (layout==='minimal'?'':'<div class="tp-credit">'+(writer?'written by':'a screenplay')+'</div>')+
     (writer?'<div class="tp-writer">'+escHtml(writer)+'</div>':'')+
-    (tp.additionalWriters?'<div class="tp-writer">'+escHtml(tp.additionalWriters)+'</div>':'')+
+    (tp.additionalWriters?'<div class="tp-writer">'+escHtml(andCredit(tp.additionalWriters))+'</div>':'')+
     (tp.basedOn?'<div class="tp-writer" style="margin-top:1rem">Based on / adapted from<br>'+escHtml(tp.basedOn)+'</div>':'')+
     (tp.draftLabel?'<div class="tp-draft">'+escHtml(tp.draftLabel)+'</div>':'')+
     '</div>';
@@ -3586,7 +3588,7 @@ function renderPrintTitlePage(){
     (tp.subtitle?'<div class="tp-subtitle">'+escHtml(tp.subtitle)+'</div>':'')+
     (!isMinimal?'<div class="tp-credit">'+(writer?'written by':'a screenplay')+'</div>':'')+
     (writer?'<div class="tp-writer">'+escHtml(writer)+'</div>':'')+
-    (tp.additionalWriters?'<div class="tp-writer">'+escHtml(tp.additionalWriters)+'</div>':'')+
+    (tp.additionalWriters?'<div class="tp-writer">'+escHtml(andCredit(tp.additionalWriters))+'</div>':'')+
     (tp.basedOn&&!isMinimal?'<div class="tp-writer" style="margin-top:1rem">Based on / adapted from<br>'+escHtml(tp.basedOn)+'</div>':'')+
     (tp.draftLabel?'<div class="tp-draft">'+escHtml(tp.draftLabel)+'</div>':'')+
     '</div>'+
@@ -3642,6 +3644,20 @@ async function preparePrintDocument(){
   }catch(err){console.warn('Courier Prime print font readiness check:',err);}
 }
 window.__scriptCraftPreparePrint=preparePrintDocument;
+/* Desktop print of the Write tab uses the app's own PDF writer, so Print is identical to Export PDF
+   (same wrapping, page numbers, title page, scene numbers). Returns base64, or null for other tabs. */
+window.__scriptCraftPrintPdf=function(){
+  try{
+    if(currentTab!=='write') return null;
+    const mode=state.mode;
+    const title=displayTitle(scriptTitle.value||'Untitled'), o=mode==='av'?{paper:productionPaper()}:pdfOpts();
+    const contents=mode==='av'?layoutAV(state.av.segments,title,state.author,o):layoutScreenplay(serializeDoc(true),title,state.author,o);
+    const out=buildPDF(contents,title);
+    const u=(out instanceof Uint8Array)?out:(typeof out==='string'?Uint8Array.from(out,function(c){return c.charCodeAt(0)&255;}):new Uint8Array(out));
+    let bin=''; for(let i=0;i<u.length;i+=8192) bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+    return btoa(bin);
+  }catch(err){console.warn('Print via PDF writer failed, using page print:',err);return null;}
+};
 async function printDocument(){
   // Desktop app: use the same PDF-based print path as Ctrl+P (main.js printViaPdf) so the toolbar
   // Print button, File > Print and Ctrl+P all give identical output.
