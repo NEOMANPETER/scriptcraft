@@ -7,6 +7,7 @@ const fs = require('fs/promises');
 const PROJECT_EXTENSION = '.scriptcraft';
 const MAX_PROJECT_BYTES = 25 * 1024 * 1024;
 let mainWindow = null;
+let windowReady = false; // true once index.html has finished loading (preload listener exists)
 const queuedProjectPaths = [];
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -54,7 +55,9 @@ function queueProjectPath(filePath) {
 }
 
 async function flushProjectQueue() {
-  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isLoadingMainFrame()) return;
+  // NOTE: do not test webContents.isLoadingMainFrame() here - it still reports true inside the
+  // did-finish-load handler, which silently left the opened file in the queue forever.
+  if (!mainWindow || mainWindow.isDestroyed() || !windowReady) return;
   while (queuedProjectPaths.length) {
     const filePath = queuedProjectPaths.shift();
     try {
@@ -81,20 +84,32 @@ async function printViaPdf() {
   if (!target || target.isDestroyed()) return;
   const wc = target.webContents;
   try {
-    await wc.executeJavaScript(
-      'window.__scriptCraftPreparePrint ? window.__scriptCraftPreparePrint() : Promise.resolve()'
-    );
-    // Make sure the print-only title page and page style are built (idempotent).
-    await wc.executeJavaScript("window.dispatchEvent(new Event('beforeprint'))");
-    let data;
+    // Write tab: use ScriptCraft's own PDF writer, so Print is identical to Export PDF
+    // (page numbers, wrapping, title page). Other tabs return null and use the page print below.
+    let data = null;
     try {
-      data = await wc.printToPDF({
-        preferCSSPageSize: true,
-        printBackground: true,
-        displayHeaderFooter: false
-      });
-    } finally {
-      await wc.executeJavaScript("window.dispatchEvent(new Event('afterprint'))").catch(() => {});
+      const b64 = await wc.executeJavaScript(
+        'window.__scriptCraftPrintPdf ? window.__scriptCraftPrintPdf() : null'
+      );
+      if (typeof b64 === 'string' && b64.length > 100) data = Buffer.from(b64, 'base64');
+    } catch (error) {
+      console.error('ScriptCraft PDF writer print failed, using page print:', error);
+    }
+    if (!data) {
+      await wc.executeJavaScript(
+        'window.__scriptCraftPreparePrint ? window.__scriptCraftPreparePrint() : Promise.resolve()'
+      );
+      // Make sure the print-only title page and page style are built (idempotent).
+      await wc.executeJavaScript("window.dispatchEvent(new Event('beforeprint'))");
+      try {
+        data = await wc.printToPDF({
+          preferCSSPageSize: true,
+          printBackground: true,
+          displayHeaderFooter: false
+        });
+      } finally {
+        await wc.executeJavaScript("window.dispatchEvent(new Event('afterprint'))").catch(() => {});
+      }
     }
     const pdfPath = path.join(os.tmpdir(), 'ScriptCraft-print-' + Date.now() + '.pdf');
     await fs.writeFile(pdfPath, data);
@@ -172,7 +187,7 @@ function createWindow() {
       printViaPdf();
     }
   });
-  mainWindow.webContents.on('did-finish-load', flushProjectQueue);
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.webContents.on('did-finish-load', () => { windowReady = true; flushProjectQueue(); });
+  mainWindow.on('closed', () => { mainWindow = null; windowReady = false; });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 }
